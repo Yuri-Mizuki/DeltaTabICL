@@ -85,7 +85,7 @@ Inspecting the learned zero-initialized bias parameters (`HierMissingBias`) reve
 
 ### 3. Full 36-Dataset TabArena v0.1 Baselines (`--suite full`, 5-fold CV)
 
-All 25 classification (including 7 real-world natural-NaN datasets) and 11 regression baselines are pre-evaluated and ready for full 5000-step cloud ablations (`run_cloud_ablations.sh`):
+All 25 classification (including 7 real-world natural-NaN datasets) and 11 regression baselines are pre-evaluated and ready for full 5000-step cloud ablations (`scripts/run_cloud_ablations.sh`):
 
 | Task (Datasets) | Model | Clean | MCAR 30% | Block 30% | MNAR Censor 30% | MNAR Informative 30% | Natural-NaN (7 ds) |
 |---|---|---:|---:|---:|---:|---:|---:|
@@ -107,53 +107,54 @@ pip install -r requirements.txt
 ### 2. Run Unit Tests (5/5 Smoke Checks)
 Verifies missingness prior validity, exact Step-0 equivalence (`<2.3e-5`) on both classification & regression, gradient flow across all new modules + 63 LoRA layers, compact delta checkpoint save/load (`0.00e+00` diff), and zero-shot `impute()`:
 ```bash
-python test_smoke.py
+python tests/test_smoke.py
 ```
 
 ### 3. Local Post-Training & Evaluation (8 GB VRAM)
 ```bash
 # Optional: generate local clean graph_scm prior cache (5x faster on Windows)
-python gen_prior_cache.py --task clf --n_tables 1024 --seq_len 512 --max_features 32
+python scripts/gen_prior_cache.py --task clf --n_tables 1024 --seq_len 512 --max_features 32
 
 # Train M2 (Block 1 + 3-Level HierAttn) for 500 steps (~7 min on RTX 4060)
-python train_post.py --name m2_clf_500 --task clf --steps 500 \
+python scripts/train_post.py --name m2_clf_500 --task clf --steps 500 \
   --prior_cache results/prior_cache/clf_n1024_r512_c32.pt \
   --batch_size 8 --micro_batch_size 2 --no_ccmm
 
 # Evaluate across 5 missingness scenarios + zero-shot imputation RMSE
-python eval_miss.py --ckpt results/runs/m2_clf_500/step-00500.pt --task clf --suite fast
+python scripts/eval_miss.py --ckpt results/runs/m2_clf_500/step-00500.pt --task clf --suite fast
 
 # Summarize & plot results
-python compare_results.py --suite fast
-python plot_results.py
+python scripts/compare_results.py --suite fast
+python scripts/plot_results.py
 ```
 
 ### 4. Full Cloud Ablations (Single RTX 4090 24 GB, 5000 Steps, 36 Datasets)
 ```bash
 # Build 36-dataset TabArena benchmark cache
-python build_benchmark_suite.py
+python scripts/build_benchmark_suite.py
 
 # Launch resumable M1 -> M4 ablation suite (clf + reg)
-bash run_cloud_ablations.sh
+bash scripts/run_cloud_ablations.sh
 ```
 
 ---
 
 ## Repository Structure
 
-| File | Description |
+| Path | Description |
 |---|---|
-| `model_wrapper.py` | `MissTabICL` wrapper: 4 modular zero-init blocks, 63-layer LoRA, compact ~1.94 MB delta checkpoints, `impute()`, `predict_with_self_impute()`. |
-| `missing_prior.py` | Pure-PyTorch port of Kumo's 4 missingness families + LimiX-2 query masking. |
-| `inference.py` | `MissTabICLInferencer`: NaN-preserving preprocessing (numeric NaN + categorical `-1` + full boolean mask) & FP32 Latin ensemble inference. |
-| `train_post.py` | Continual post-training loop (online `graph_scm` or `--prior_cache`, differential LR, auto-balanced CCMM loss). |
-| `gen_prior_cache.py` | Multi-threaded clean `graph_scm` prior cache generator. |
-| `build_benchmark_suite.py` | Downloads & caches 36 TabArena v0.1 datasets (25 clf + 11 reg, including 7 natural-NaN datasets). |
-| `eval_miss.py` / `eval_xgb_full.py` | Unified fast/full evaluator for TabICLv2, `MissTabICL`, and XGBoost Native NaN. |
-| `compare_results.py` / `plot_results.py` | Automated Markdown tables (with Wilcoxon paired tests) and publication-ready figures. |
-| `run_local_rehearsal.py` / `run_cloud_ablations.sh` | Reproducible local 4-arm CRN rehearsal and cloud RTX 4090 full ablation scripts. |
-| `test_smoke.py` | 5-part end-to-end verification suite. |
-| `方案A_大白话改造图纸.md` | Detailed Chinese design blueprint, code-level findings, and engineering notes. |
+| `omnitabicl/model_wrapper.py` | `MissTabICL` wrapper: 4 modular zero-init blocks, 63-layer LoRA, compact ~1.94 MB delta checkpoints, `impute()`, `predict_with_self_impute()`. |
+| `omnitabicl/missing_prior.py` | Pure-PyTorch port of Kumo's 4 missingness families + LimiX-2 query masking. |
+| `omnitabicl/inference.py` | `MissTabICLInferencer`: NaN-preserving preprocessing (numeric NaN + categorical `-1` + full boolean mask) & FP32 Latin ensemble inference. |
+| `omnitabicl/eval_data.py` | Self-contained TabArena v0.1 / OpenML / sklearn-fallback dataset loader and local cache manager. |
+| `scripts/train_post.py` | Continual post-training loop (online `graph_scm` or `--prior_cache`, differential LR, auto-balanced CCMM loss). |
+| `scripts/gen_prior_cache.py` | Multi-threaded clean `graph_scm` prior cache generator. |
+| `scripts/build_benchmark_suite.py` | Downloads & caches 36 TabArena v0.1 datasets (25 clf + 11 reg, including 7 natural-NaN datasets). |
+| `scripts/eval_miss.py` / `scripts/eval_xgb_full.py` | Unified fast/full evaluator for TabICLv2, `MissTabICL`, and XGBoost Native NaN. |
+| `scripts/probe_missingness.py` | Baseline probe & deterministic 5-regime missingness injectors. |
+| `scripts/compare_results.py` / `scripts/plot_results.py` | Automated Markdown tables (with Wilcoxon paired tests) and publication-ready figures. |
+| `scripts/run_local_rehearsal.py` / `scripts/run_cloud_ablations.sh` | Reproducible local 4-arm CRN rehearsal and cloud RTX 4090 full ablation scripts. |
+| `tests/test_smoke.py` | 5-part end-to-end verification suite. |
 
 ---
 

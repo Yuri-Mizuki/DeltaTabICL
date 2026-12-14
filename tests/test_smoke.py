@@ -10,13 +10,18 @@ Verifies:
 
 from __future__ import annotations
 
+import sys
 import tempfile
 from pathlib import Path
 
 import torch
 
-from missing_prior import inject_batch_missingness
-from model_wrapper import (
+REPO_ROOT = Path(__file__).resolve().parent.parent
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from omnitabicl.missing_prior import inject_batch_missingness
+from omnitabicl.model_wrapper import (
     MissTabICL,
     MissTabICLConfig,
     compute_ccmm_loss,

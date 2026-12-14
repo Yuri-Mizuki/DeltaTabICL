@@ -80,7 +80,7 @@ def main():
     args = ap.parse_args()
 
     out_path = Path(args.out) if args.out else (
-        Path(__file__).resolve().parent
+        Path(__file__).resolve().parent.parent
         / "results"
         / "prior_cache"
         / f"{args.task}_n{args.n_tables}_r{args.seq_len}_c{args.max_features}.pt"

@@ -25,11 +25,12 @@ import numpy as np
 import pandas as pd
 from sklearn.preprocessing import LabelEncoder
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "lite"))
-from eval_data import TABARENA_TASK_IDS, TabData, _subsample  # noqa: E402
+REPO_ROOT = Path(__file__).resolve().parent.parent
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+from omnitabicl.eval_data import TABARENA_TASK_IDS, TabData, _subsample  # noqa: E402
 
-OUT_DIR = Path(__file__).resolve().parent / "results" / "benchmark_cache"
+OUT_DIR = REPO_ROOT / "results" / "benchmark_cache"
 
 
 def main():
@@ -153,8 +154,8 @@ def main():
     meta_path = OUT_DIR / "suite_manifest.json"
     meta_path.write_text(
         json.dumps({
-            "clf_path": str(clf_path),
-            "reg_path": str(reg_path),
+            "clf_path": clf_path.relative_to(REPO_ROOT).as_posix(),
+            "reg_path": reg_path.relative_to(REPO_ROOT).as_posix(),
             "n_clf": len(clf_items),
             "n_reg": len(reg_items),
             "n_natural_missing": sum(1 for r in meta_rows if r["orig_na_rate"] > 0),

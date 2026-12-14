@@ -32,13 +32,14 @@ from sklearn.model_selection import KFold, StratifiedKFold
 from sklearn.preprocessing import OrdinalEncoder
 import xgboost as xgb
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "lite"))
+REPO_ROOT = Path(__file__).resolve().parent.parent
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 
 from tabicl import TabICLClassifier, TabICLRegressor  # noqa: E402
+from omnitabicl.eval_data import load_eval_frames_clf, load_eval_suite  # noqa: E402
 
-CACHE_DIR = ROOT / "lite" / "results" / "data_cache"
-OUT_DIR = Path(__file__).resolve().parent / "results"
+OUT_DIR = REPO_ROOT / "results"
 
 
 # ---------------------------------------------------------------------------
@@ -327,13 +328,11 @@ def main():
     t0 = time.time()
     OUT_DIR.mkdir(parents=True, exist_ok=True)
 
-    with open(CACHE_DIR / "frames_clf_rows1000_seed42.pkl", "rb") as f:
-        clf_items = pickle.load(f)
-
-    z = np.load(CACHE_DIR / "reg_rows1000_seed42.npz", allow_pickle=True)
+    clf_items = load_eval_frames_clf(max_rows=1000, seed=42)
+    reg_raw = load_eval_suite(task="reg", max_rows=1000, seed=42)
     reg_items = [
-        {"name": str(n), "X": np.asarray(x, dtype=np.float32), "y": np.asarray(y, dtype=np.float32)}
-        for n, x, y in zip(z["names"], z["X"], z["y"])
+        {"name": it.name, "X": np.asarray(it.X, dtype=np.float32), "y": np.asarray(it.y, dtype=np.float32)}
+        for it in reg_raw
     ]
 
     regimes = ["clean", "mcar_30", "block_30", "mnar_censor_30", "mnar_informative_30"]

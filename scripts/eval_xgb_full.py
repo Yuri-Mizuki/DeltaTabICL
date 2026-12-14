@@ -21,12 +21,16 @@ from sklearn.metrics import balanced_accuracy_score, roc_auc_score
 from sklearn.model_selection import KFold, StratifiedKFold
 import xgboost as xgb
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "lite"))
+REPO_ROOT = Path(__file__).resolve().parent.parent
+SCRIPTS_DIR = Path(__file__).resolve().parent
+for _p in (REPO_ROOT, SCRIPTS_DIR):
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
 
+from omnitabicl.eval_data import load_pickle_compat, resolve_repo_path  # noqa: E402
 from probe_missingness import _pos_idx, inject_missingness, prep_for_xgb  # noqa: E402
 
-RES_DIR = Path(__file__).resolve().parent / "results"
+RES_DIR = REPO_ROOT / "results"
 
 
 def eval_xgb_clf(items, regimes, folds: int = 5, seed: int = 42):
@@ -116,8 +120,7 @@ def main():
     regimes = ["clean", "mcar_30", "block_30", "mnar_censor_30", "mnar_informative_30"]
 
     if args.task in ("clf", "all"):
-        with open(man["clf_path"], "rb") as f:
-            clf_items = pickle.load(f)
+        clf_items = load_pickle_compat(resolve_repo_path(man["clf_path"]))
         print(f"=== XGBoost Full-Suite CLF ({len(clf_items)} datasets) ===", flush=True)
         res = {"xgboost": eval_xgb_clf(clf_items, regimes, folds=args.folds, seed=args.seed)}
         out_p = RES_DIR / "full_baseline_probe_clf.json"
@@ -125,8 +128,7 @@ def main():
         print(f"Saved -> {out_p}", flush=True)
 
     if args.task in ("reg", "all"):
-        with open(man["reg_path"], "rb") as f:
-            reg_items = pickle.load(f)
+        reg_items = load_pickle_compat(resolve_repo_path(man["reg_path"]))
         print(f"=== XGBoost Full-Suite REG ({len(reg_items)} datasets) ===", flush=True)
         res = {"xgboost": eval_xgb_reg(reg_items, regimes, folds=args.folds, seed=args.seed)}
         out_p = RES_DIR / "full_baseline_probe_reg.json"

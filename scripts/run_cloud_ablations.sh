@@ -10,9 +10,9 @@
 #   - Total CLF + REG full resume-grade suite   : ~24-26h  (~50-70 RMB!)
 #
 # Usage:
-#   bash run_cloud_ablations.sh clf     # Classification M1->M4 only
-#   bash run_cloud_ablations.sh reg     # Regression M1->M4 only
-#   bash run_cloud_ablations.sh all     # Both CLF and REG + figures
+#   bash scripts/run_cloud_ablations.sh clf     # Classification M1->M4 only
+#   bash scripts/run_cloud_ablations.sh reg     # Regression M1->M4 only
+#   bash scripts/run_cloud_ablations.sh all     # Both CLF and REG + figures
 # =============================================================================
 
 set -euo pipefail
@@ -25,15 +25,15 @@ BS="${BS:-32}"
 MICRO_BS="${MICRO_BS:-4}"
 WORKERS="${WORKERS:-8}"
 
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 export PYTHONHASHSEED=42
 
 echo "=== [Pre-flight] Running 5-part unit test ==="
-$PYTHON test_smoke.py
+$PYTHON tests/test_smoke.py
 
 if [ ! -f "results/benchmark_cache/tabarena_clf_n25_r1000_s42.pkl" ] || [ ! -f "results/benchmark_cache/tabarena_reg_n11_r1000_s42.pkl" ]; then
     echo "=== [Pre-flight] Building 36-dataset TabArena benchmark cache ==="
-    $PYTHON build_benchmark_suite.py --max_clf 25 --max_reg 12 --max_rows 1000
+    $PYTHON scripts/build_benchmark_suite.py --max_clf 25 --max_reg 12 --max_rows 1000
 fi
 
 run_arm() {
@@ -45,7 +45,7 @@ run_arm() {
         echo "=== [Skip] ${name} already has ${final_ckpt} ==="
     else
         echo "=== [Train] ${name} (task=${task}, steps=${STEPS}, seq=${SEQ_LEN}, feat=${MAX_FEAT}) ==="
-        $PYTHON train_post.py \
+        $PYTHON scripts/train_post.py \
             --name "$name" \
             --task "$task" \
             --steps "$STEPS" \
@@ -66,18 +66,18 @@ run_arm() {
     fi
 
     echo "=== [Eval] ${name} on FULL 36-dataset TabArena suite ==="
-    $PYTHON eval_miss.py --ckpt "$final_ckpt" --task "$task" --suite full --n_estimators 4
+    $PYTHON scripts/eval_miss.py --ckpt "$final_ckpt" --task "$task" --suite full --n_estimators 4
     # If CCMM is enabled (m3 / m4), also evaluate Test-Time 2-Pass Self-Imputation (zero training cost!)
     if [[ "$name" == m3_* || "$name" == m4_* ]]; then
         echo "=== [Eval + Self-Impute] ${name} (alpha=0.7) on FULL suite ==="
-        $PYTHON eval_miss.py --ckpt "$final_ckpt" --task "$task" --suite full --n_estimators 4 --self_impute_alpha 0.7
+        $PYTHON scripts/eval_miss.py --ckpt "$final_ckpt" --task "$task" --suite full --n_estimators 4 --self_impute_alpha 0.7
     fi
 }
 
 if [[ "$MODE" == "clf" || "$MODE" == "all" ]]; then
     if [ ! -f "results/eval_official_clf_full.json" ]; then
         echo "=== [B0] Evaluating Official TabICLv2 (CLF, 25 datasets) ==="
-        $PYTHON eval_miss.py --official --task clf --suite full --n_estimators 4
+        $PYTHON scripts/eval_miss.py --official --task clf --suite full --n_estimators 4
     fi
     # M1: Block 1 only (Kumo NaN-aware + 4-family missing prior + LoRA)
     run_arm "m1_clf" "clf" --no_hier_attn --no_ccmm
@@ -89,13 +89,13 @@ if [[ "$MODE" == "clf" || "$MODE" == "all" ]]; then
     run_arm "m4_clf" "clf" --use_fourier
 
     echo "=== [Summary] Classification Full-Suite Table ==="
-    $PYTHON compare_results.py --task clf --suite full | tee results/summary_clf_full.md
+    $PYTHON scripts/compare_results.py --task clf --suite full | tee results/summary_clf_full.md
 fi
 
 if [[ "$MODE" == "reg" || "$MODE" == "all" ]]; then
     if [ ! -f "results/eval_official_reg_full.json" ]; then
         echo "=== [B0] Evaluating Official TabICLv2 (REG, 11 datasets) ==="
-        $PYTHON eval_miss.py --official --task reg --suite full --n_estimators 4
+        $PYTHON scripts/eval_miss.py --official --task reg --suite full --n_estimators 4
     fi
     run_arm "m1_reg" "reg" --no_hier_attn --no_ccmm
     run_arm "m2_reg" "reg" --no_ccmm
@@ -103,9 +103,9 @@ if [[ "$MODE" == "reg" || "$MODE" == "all" ]]; then
     run_arm "m4_reg" "reg" --use_fourier
 
     echo "=== [Summary] Regression Full-Suite Table ==="
-    $PYTHON compare_results.py --task reg --suite full | tee results/summary_reg_full.md
+    $PYTHON scripts/compare_results.py --task reg --suite full | tee results/summary_reg_full.md
 fi
 
 echo "=== [Plots] Generating publication-grade figures ==="
-$PYTHON plot_results.py --suite full
+$PYTHON scripts/plot_results.py --suite full
 echo "=== ALL DONE! Download results/ (delta ckpts + JSON + figures) and shut down the cloud instance! ==="

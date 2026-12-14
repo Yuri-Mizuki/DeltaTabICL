@@ -17,7 +17,8 @@ import sys
 import time
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent
+SCRIPTS_DIR = Path(__file__).resolve().parent
 PY = sys.executable
 CLF_CACHE = ROOT / "results" / "prior_cache" / "clf_n1024_r512_c32.pt"
 REG_CACHE = ROOT / "results" / "prior_cache" / "reg_n512_r512_c32.pt"
@@ -41,7 +42,7 @@ def main():
         ckpt = ROOT / "results" / "runs" / name / "step-00500.pt"
         if not ckpt.exists():
             run([
-                PY, ROOT / "train_post.py",
+                PY, SCRIPTS_DIR / "train_post.py",
                 "--name", name,
                 "--task", task,
                 "--prior_cache", cache,
@@ -60,11 +61,11 @@ def main():
             ])
         eval_json = ROOT / "results" / "runs" / name / "eval_step-00500.json"
         if not eval_json.exists():
-            run([PY, ROOT / "eval_miss.py", "--ckpt", ckpt, "--task", task, "--suite", "fast", "--n_estimators", "4"])
+            run([PY, SCRIPTS_DIR / "eval_miss.py", "--ckpt", ckpt, "--task", task, "--suite", "fast", "--n_estimators", "4"])
 
     print("\n================ LOCAL REHEARSAL SUMMARY ================", flush=True)
-    run([PY, ROOT / "compare_results.py", "--task", "clf", "--suite", "fast"])
-    run([PY, ROOT / "compare_results.py", "--task", "reg", "--suite", "fast"])
+    run([PY, SCRIPTS_DIR / "compare_results.py", "--task", "clf", "--suite", "fast"])
+    run([PY, SCRIPTS_DIR / "compare_results.py", "--task", "reg", "--suite", "fast"])
     print(f"\n[rehearsal] All 4 arms finished in {(time.time() - t0) / 60:.1f} min!", flush=True)
 
 

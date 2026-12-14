@@ -23,8 +23,13 @@ import json
 import math
 import os
 import random
+import sys
 import time
 from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 
 import numpy as np
 import torch
@@ -34,8 +39,8 @@ from torch.utils.data import DataLoader
 from tabicl.prior._dataset import PriorDataset
 from tabicl.prior.graph_lib._config import PriorConfig
 
-from missing_prior import inject_batch_missingness
-from model_wrapper import MissTabICL, MissTabICLConfig, compute_ccmm_loss
+from omnitabicl.missing_prior import inject_batch_missingness
+from omnitabicl.model_wrapper import MissTabICL, MissTabICLConfig, compute_ccmm_loss
 
 
 def seed_everything(seed: int) -> None:
@@ -191,7 +196,7 @@ def main():
         args.ccmm_weight = 0.02 if args.task == "reg" else 0.10
 
     seed_everything(args.seed)
-    run_dir = Path(__file__).resolve().parent / "results" / "runs" / args.name
+    run_dir = REPO_ROOT / "results" / "runs" / args.name
     run_dir.mkdir(parents=True, exist_ok=True)
 
     cfg = MissTabICLConfig(

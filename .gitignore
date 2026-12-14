@@ -18,8 +18,10 @@ env/
 Thumbs.db
 
 # Large caches & binary checkpoints (reproducible via scripts)
+results/data_cache/
 results/prior_cache/
 results/benchmark_cache/*.pkl
+results/runs/smoke_*/
 results/runs/**/*.pt
 results/runs/**/*.ckpt
 *.safetensors

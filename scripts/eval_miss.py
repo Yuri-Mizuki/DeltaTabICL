@@ -22,14 +22,21 @@ import pandas as pd
 from sklearn.metrics import balanced_accuracy_score, roc_auc_score
 from sklearn.model_selection import KFold, StratifiedKFold
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "lite"))
+REPO_ROOT = Path(__file__).resolve().parent.parent
+SCRIPTS_DIR = Path(__file__).resolve().parent
+for _p in (REPO_ROOT, SCRIPTS_DIR):
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
 
-from inference import MissTabICLInferencer  # noqa: E402
-from model_wrapper import MissTabICL, MissTabICLConfig  # noqa: E402
+from omnitabicl.eval_data import (  # noqa: E402
+    load_eval_frames_clf,
+    load_eval_suite,
+    load_pickle_compat,
+    resolve_repo_path,
+)
+from omnitabicl.inference import MissTabICLInferencer  # noqa: E402
+from omnitabicl.model_wrapper import MissTabICL, MissTabICLConfig  # noqa: E402
 from probe_missingness import _pos_idx, inject_missingness  # noqa: E402
-
-CACHE_DIR = ROOT / "lite" / "results" / "data_cache"
 
 
 def eval_clf(inferencer: MissTabICLInferencer, items, regimes, folds: int = 5, seed: int = 42):
@@ -152,22 +159,20 @@ def main():
     )
     regimes = ["clean", "mcar_30", "block_30", "mnar_censor_30", "mnar_informative_30"]
 
-    z = np.load(CACHE_DIR / "reg_rows1000_seed42.npz", allow_pickle=True)
+    reg_raw = load_eval_suite(task="reg", max_rows=1000, seed=42)
     reg_items = [
-        {"name": str(n), "X": np.asarray(x, dtype=np.float32), "y": np.asarray(y, dtype=np.float32)}
-        for n, x, y in zip(z["names"], z["X"], z["y"])
+        {"name": it.name, "X": np.asarray(it.X, dtype=np.float32), "y": np.asarray(it.y, dtype=np.float32)}
+        for it in reg_raw
     ]
 
     print(f"=== Evaluating {tag} (task={args.task}, suite={args.suite}, n_estimators={args.n_estimators}) ===")
     if args.suite == "full":
-        man = json.loads((Path(__file__).resolve().parent / "results" / "benchmark_cache" / "suite_manifest.json").read_text(encoding="utf-8"))
-        suite_path = man["clf_path"] if args.task == "clf" else man["reg_path"]
-        with open(suite_path, "rb") as f:
-            suite_items = pickle.load(f)
+        man = json.loads((REPO_ROOT / "results" / "benchmark_cache" / "suite_manifest.json").read_text(encoding="utf-8"))
+        suite_path = resolve_repo_path(man["clf_path"] if args.task == "clf" else man["reg_path"])
+        suite_items = load_pickle_compat(suite_path)
         main_res = eval_clf(inferencer, suite_items, regimes, folds=args.folds, seed=args.seed) if args.task == "clf" else eval_reg(inferencer, suite_items, regimes, folds=args.folds, seed=args.seed)
     elif args.task == "clf":
-        with open(CACHE_DIR / "frames_clf_rows1000_seed42.pkl", "rb") as f:
-            clf_items = pickle.load(f)
+        clf_items = load_eval_frames_clf(max_rows=1000, seed=42)
         main_res = eval_clf(inferencer, clf_items, regimes, folds=args.folds, seed=args.seed)
     else:
         main_res = eval_reg(inferencer, reg_items, regimes, folds=args.folds, seed=args.seed)
@@ -187,7 +192,7 @@ def main():
     out_path = Path(args.out) if args.out else (
         Path(args.ckpt).parent / f"eval_{Path(args.ckpt).stem}{si_tag}{suffix}.json"
         if args.ckpt
-        else Path(__file__).resolve().parent / "results" / f"eval_{tag}{suffix}.json"
+        else REPO_ROOT / "results" / f"eval_{tag}{suffix}.json"
     )
     out_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
     print(f"Done in {time.time() - t0:.1f}s -> {out_path}")

@@ -1,6 +1,6 @@
 {
-  "clf_path": "D:\\project\\TabModelResearch\\tabicl_miss_ccmm\\results\\benchmark_cache\\tabarena_clf_n25_r1000_s42.pkl",
-  "reg_path": "D:\\project\\TabModelResearch\\tabicl_miss_ccmm\\results\\benchmark_cache\\tabarena_reg_n11_r1000_s42.pkl",
+  "clf_path": "results/benchmark_cache/tabarena_clf_n25_r1000_s42.pkl",
+  "reg_path": "results/benchmark_cache/tabarena_reg_n11_r1000_s42.pkl",
   "n_clf": 25,
   "n_reg": 11,
   "n_natural_missing": 7,

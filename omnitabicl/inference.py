@@ -19,7 +19,7 @@ from sklearn.preprocessing import LabelEncoder
 
 from tabicl._sklearn.preprocessing import EnsembleGenerator, TransformToNumerical
 
-from model_wrapper import MissTabICL
+from .model_wrapper import MissTabICL
 
 
 def _extract_missing_mask(X) -> np.ndarray:

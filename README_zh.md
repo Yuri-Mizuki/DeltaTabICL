@@ -85,7 +85,7 @@ flowchart TB
 
 ### 3. 全量 36 数据集 TabArena v0.1 基线（`--suite full`，5 折 CV）
 
-25 个分类数据集（含 7 个真实自然缺失数据集）与 11 个回归数据集的官方 TabICLv2 与 XGBoost 基线已全部评测完毕，可直接用于云端 5000 步正式消融（`run_cloud_ablations.sh`）：
+25 个分类数据集（含 7 个真实自然缺失数据集）与 11 个回归数据集的官方 TabICLv2 与 XGBoost 基线已全部评测完毕，可直接用于云端 5000 步正式消融（`scripts/run_cloud_ablations.sh`）：
 
 | 任务（数据集数） | 模型 | Clean | MCAR 30% | Block 30% | MNAR 截尾 30% | MNAR 标签相关 30% | 真实自然缺失（7 集） |
 |---|---|---:|---:|---:|---:|---:|---:|
@@ -107,35 +107,46 @@ pip install -r requirements.txt
 ### 2. 运行 5 项全链路单元测试
 验证缺失先验合法性、分类/回归第 0 步精确等价（`<2.3e-5`）、全模块梯度流、紧凑增量权重存盘复现（`0.00e+00` 误差）与零样本 `impute()`：
 ```bash
-python test_smoke.py
+python tests/test_smoke.py
 ```
 
 ### 3. 本地单卡（8 GB 显存）训练与评测
 ```bash
 # 可选：多线程生成干净 graph_scm 本地缓存（Windows 下提速 5x+）
-python gen_prior_cache.py --task clf --n_tables 1024 --seq_len 512 --max_features 32
+python scripts/gen_prior_cache.py --task clf --n_tables 1024 --seq_len 512 --max_features 32
 
 # 训练 M2（积木 1 + 原创三层缺失注意力），500 步（RTX 4060 约 7 分钟）
-python train_post.py --name m2_clf_500 --task clf --steps 500 \
+python scripts/train_post.py --name m2_clf_500 --task clf --steps 500 \
   --prior_cache results/prior_cache/clf_n1024_r512_c32.pt \
   --batch_size 8 --micro_batch_size 2 --no_ccmm
 
 # 评测 5 种缺失场景 + 零样本填补 RMSE
-python eval_miss.py --ckpt results/runs/m2_clf_500/step-00500.pt --task clf --suite fast
+python scripts/eval_miss.py --ckpt results/runs/m2_clf_500/step-00500.pt --task clf --suite fast
 
 # 自动生成对比表与论文级图表
-python compare_results.py --suite fast
-python plot_results.py
+python scripts/compare_results.py --suite fast
+python scripts/plot_results.py
 ```
 
 ### 4. 云端单卡 RTX 4090（24 GB）正式 5000 步全量消融
 ```bash
 # 下载并缓存 36 个 TabArena 数据集
-python build_benchmark_suite.py
+python scripts/build_benchmark_suite.py
 
 # 一键启动可断点续跑的 M1 -> M4 全量消融（分类 + 回归）
-bash run_cloud_ablations.sh
+bash scripts/run_cloud_ablations.sh
 ```
+
+---
+
+## 目录结构
+
+| 路径 | 说明 |
+|---|---|
+| `omnitabicl/` | 核心库模块（`model_wrapper.py`、`missing_prior.py`、`inference.py`、`eval_data.py`）。 |
+| `scripts/` | 训练、缓存构建、基准评测、对比制表、绘图与云端消融脚本。 |
+| `tests/` | 5 项全链路单元测试（`test_smoke.py`）。 |
+| `results/` | 评测结果 JSON、论文级图表与 benchmark 清单（大缓存与权重已 `.gitignore`）。 |
 
 ---
 
@@ -144,8 +155,6 @@ bash run_cloud_ablations.sh
 - [x] **阶段 A（工程与本地验证）**：零初始化 `MissTabICL`（积木 1–4）、36 数据集 TabArena 评测基准、TabICLv2 / XGBoost 全量基线、5/5 单元测试、4 组本地控制变量预演与可解释性图表。
 - [ ] **阶段 A（云端正式消融）**：RTX 4090 上运行 5000 步在线 `graph_scm` 消融（`M1 → M4`，`seq_len=1024, max_features=64`）与 36 数据集显著性检验报告。
 - [ ] **阶段 B（语义理解适配器）**：复用同一 `ColEmbedding` 入口注入冻结语言模型语义适配器（借鉴 SAP-RPT-1 / ConTextTab / TabSTAR），支持列名与文本单元格语义理解。
-
-> 详细中文架构原理、代码级发现与踩坑记录见 [方案A_大白话改造图纸.md](方案A_大白话改造图纸.md)。
 
 ---
 
