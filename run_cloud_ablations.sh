@@ -31,7 +31,7 @@ export PYTHONHASHSEED=42
 echo "=== [Pre-flight] Running 5-part unit test ==="
 $PYTHON test_smoke.py
 
-if [ ! -f "results/benchmark_cache/suite_manifest.json" ]; then
+if [ ! -f "results/benchmark_cache/tabarena_clf_n25_r1000_s42.pkl" ] || [ ! -f "results/benchmark_cache/tabarena_reg_n11_r1000_s42.pkl" ]; then
     echo "=== [Pre-flight] Building 36-dataset TabArena benchmark cache ==="
     $PYTHON build_benchmark_suite.py --max_clf 25 --max_reg 12 --max_rows 1000
 fi
