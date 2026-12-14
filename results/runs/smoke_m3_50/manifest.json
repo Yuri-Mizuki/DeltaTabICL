@@ -1,0 +1,52 @@
+{
+  "args": {
+    "name": "smoke_m3_50",
+    "task": "clf",
+    "steps": 50,
+    "seq_len": 512,
+    "min_seq_len": null,
+    "min_features": 4,
+    "max_features": 32,
+    "batch_size": 8,
+    "micro_batch_size": 2,
+    "num_workers": 0,
+    "no_nan_embed": false,
+    "lora_rank": 8,
+    "lora_alpha": 16.0,
+    "no_hier_attn": false,
+    "no_ccmm": false,
+    "use_fourier": false,
+    "num_freqs": 16,
+    "unfreeze_backbone": false,
+    "miss_prob": 0.65,
+    "ccmm_extra_prob": 0.15,
+    "ccmm_weight": 0.5,
+    "lr": 0.0003,
+    "min_lr": 1e-05,
+    "warmup_steps": 50,
+    "weight_decay": 0.01,
+    "grad_clip": 1.0,
+    "log_every": 10,
+    "save_every": 50,
+    "seed": 42,
+    "device": "cuda"
+  },
+  "miss_cfg": {
+    "task": "clf",
+    "use_nan_embed": true,
+    "lora_rank": 8,
+    "lora_alpha": 16.0,
+    "lora_dropout": 0.0,
+    "use_hier_attn": true,
+    "use_ccmm": true,
+    "use_fourier": false,
+    "num_freqs": 16,
+    "unfreeze_backbone": false,
+    "recompute": true
+  },
+  "params": {
+    "total": 28038709,
+    "trainable": 486451,
+    "lora_layers": 63
+  }
+}

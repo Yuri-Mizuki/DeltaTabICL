@@ -1,0 +1,369 @@
+{
+  "clf_path": "D:\\project\\TabModelResearch\\tabicl_miss_ccmm\\results\\benchmark_cache\\tabarena_clf_n25_r1000_s42.pkl",
+  "reg_path": "D:\\project\\TabModelResearch\\tabicl_miss_ccmm\\results\\benchmark_cache\\tabarena_reg_n11_r1000_s42.pkl",
+  "n_clf": 25,
+  "n_reg": 11,
+  "n_natural_missing": 7,
+  "datasets": [
+    {
+      "name": "task363612",
+      "ds_name": "airfoil_self_noise",
+      "task": "reg",
+      "rows": 1000,
+      "cols": 5,
+      "num_cols": 4,
+      "classes": null,
+      "orig_na_rate": 0.0
+    },
+    {
+      "name": "task363613",
+      "ds_name": "Amazon_employee_access",
+      "task": "clf",
+      "rows": 1000,
+      "cols": 9,
+      "num_cols": 0,
+      "classes": 2,
+      "orig_na_rate": 0.0
+    },
+    {
+      "name": "task363614",
+      "ds_name": "anneal",
+      "task": "clf",
+      "rows": 898,
+      "cols": 38,
+      "num_cols": 6,
+      "classes": 5,
+      "orig_na_rate": 0.0
+    },
+    {
+      "name": "task363615",
+      "ds_name": "Another-Dataset-on-used-Fiat-500",
+      "task": "reg",
+      "rows": 1000,
+      "cols": 7,
+      "num_cols": 6,
+      "classes": null,
+      "orig_na_rate": 0.0
+    },
+    {
+      "name": "task363618",
+      "ds_name": "bank-marketing",
+      "task": "clf",
+      "rows": 1000,
+      "cols": 13,
+      "num_cols": 5,
+      "classes": 2,
+      "orig_na_rate": 0.0
+    },
+    {
+      "name": "task363619",
+      "ds_name": "Bank_Customer_Churn",
+      "task": "clf",
+      "rows": 1000,
+      "cols": 10,
+      "num_cols": 6,
+      "classes": 2,
+      "orig_na_rate": 0.0
+    },
+    {
+      "name": "task363621",
+      "ds_name": "blood-transfusion-service-center",
+      "task": "clf",
+      "rows": 748,
+      "cols": 4,
+      "num_cols": 4,
+      "classes": 2,
+      "orig_na_rate": 0.0
+    },
+    {
+      "name": "task363623",
+      "ds_name": "churn",
+      "task": "clf",
+      "rows": 1000,
+      "cols": 19,
+      "num_cols": 15,
+      "classes": 2,
+      "orig_na_rate": 0.0
+    },
+    {
+      "name": "task363625",
+      "ds_name": "concrete_compressive_strength",
+      "task": "reg",
+      "rows": 1000,
+      "cols": 8,
+      "num_cols": 8,
+      "classes": null,
+      "orig_na_rate": 0.0
+    },
+    {
+      "name": "task363626",
+      "ds_name": "credit-g",
+      "task": "clf",
+      "rows": 1000,
+      "cols": 20,
+      "num_cols": 7,
+      "classes": 2,
+      "orig_na_rate": 0.0
+    },
+    {
+      "name": "task363627",
+      "ds_name": "credit_card_clients_default",
+      "task": "clf",
+      "rows": 1000,
+      "cols": 23,
+      "num_cols": 20,
+      "classes": 2,
+      "orig_na_rate": 0.0
+    },
+    {
+      "name": "task363628",
+      "ds_name": "customer_satisfaction_in_airline",
+      "task": "clf",
+      "rows": 1000,
+      "cols": 21,
+      "num_cols": 5,
+      "classes": 2,
+      "orig_na_rate": 0.0001
+    },
+    {
+      "name": "task363629",
+      "ds_name": "diabetes",
+      "task": "clf",
+      "rows": 768,
+      "cols": 8,
+      "num_cols": 8,
+      "classes": 2,
+      "orig_na_rate": 0.0
+    },
+    {
+      "name": "task363630",
+      "ds_name": "Diabetes130US",
+      "task": "clf",
+      "rows": 1000,
+      "cols": 47,
+      "num_cols": 8,
+      "classes": 2,
+      "orig_na_rate": 0.0417
+    },
+    {
+      "name": "task363631",
+      "ds_name": "diamonds",
+      "task": "reg",
+      "rows": 1000,
+      "cols": 9,
+      "num_cols": 6,
+      "classes": null,
+      "orig_na_rate": 0.0
+    },
+    {
+      "name": "task363632",
+      "ds_name": "E-CommereShippingData",
+      "task": "clf",
+      "rows": 1000,
+      "cols": 10,
+      "num_cols": 6,
+      "classes": 2,
+      "orig_na_rate": 0.0
+    },
+    {
+      "name": "task363671",
+      "ds_name": "Fitness_Club",
+      "task": "clf",
+      "rows": 1000,
+      "cols": 6,
+      "num_cols": 3,
+      "classes": 2,
+      "orig_na_rate": 0.0025
+    },
+    {
+      "name": "task363672",
+      "ds_name": "Food_Delivery_Time",
+      "task": "reg",
+      "rows": 1000,
+      "cols": 9,
+      "num_cols": 6,
+      "classes": null,
+      "orig_na_rate": 0.0
+    },
+    {
+      "name": "task363673",
+      "ds_name": "GiveMeSomeCredit",
+      "task": "clf",
+      "rows": 1000,
+      "cols": 10,
+      "num_cols": 10,
+      "classes": 2,
+      "orig_na_rate": 0.0224
+    },
+    {
+      "name": "task363674",
+      "ds_name": "hazelnut-spread-contaminant-detection",
+      "task": "clf",
+      "rows": 1000,
+      "cols": 30,
+      "num_cols": 30,
+      "classes": 2,
+      "orig_na_rate": 0.0
+    },
+    {
+      "name": "task363675",
+      "ds_name": "healthcare_insurance_expenses",
+      "task": "reg",
+      "rows": 1000,
+      "cols": 6,
+      "num_cols": 3,
+      "classes": null,
+      "orig_na_rate": 0.0
+    },
+    {
+      "name": "task363676",
+      "ds_name": "heloc",
+      "task": "clf",
+      "rows": 1000,
+      "cols": 23,
+      "num_cols": 23,
+      "classes": 2,
+      "orig_na_rate": 0.0
+    },
+    {
+      "name": "task363678",
+      "ds_name": "houses",
+      "task": "reg",
+      "rows": 1000,
+      "cols": 8,
+      "num_cols": 8,
+      "classes": null,
+      "orig_na_rate": 0.0
+    },
+    {
+      "name": "task363679",
+      "ds_name": "HR_Analytics_Job_Change_of_Data_Scientists",
+      "task": "clf",
+      "rows": 1000,
+      "cols": 12,
+      "num_cols": 2,
+      "classes": 2,
+      "orig_na_rate": 0.0003
+    },
+    {
+      "name": "task363681",
+      "ds_name": "in_vehicle_coupon_recommendation",
+      "task": "clf",
+      "rows": 1000,
+      "cols": 24,
+      "num_cols": 2,
+      "classes": 2,
+      "orig_na_rate": 0.0
+    },
+    {
+      "name": "task363682",
+      "ds_name": "Is-this-a-good-customer",
+      "task": "clf",
+      "rows": 1000,
+      "cols": 13,
+      "num_cols": 5,
+      "classes": 2,
+      "orig_na_rate": 0.0
+    },
+    {
+      "name": "task363684",
+      "ds_name": "Marketing_Campaign",
+      "task": "clf",
+      "rows": 1000,
+      "cols": 25,
+      "num_cols": 16,
+      "classes": 2,
+      "orig_na_rate": 0.0004
+    },
+    {
+      "name": "task363685",
+      "ds_name": "maternal_health_risk",
+      "task": "clf",
+      "rows": 1000,
+      "cols": 6,
+      "num_cols": 6,
+      "classes": 3,
+      "orig_na_rate": 0.0
+    },
+    {
+      "name": "task363686",
+      "ds_name": "miami_housing",
+      "task": "reg",
+      "rows": 1000,
+      "cols": 15,
+      "num_cols": 14,
+      "classes": null,
+      "orig_na_rate": 0.0
+    },
+    {
+      "name": "task363691",
+      "ds_name": "online_shoppers_intention",
+      "task": "clf",
+      "rows": 1000,
+      "cols": 17,
+      "num_cols": 10,
+      "classes": 2,
+      "orig_na_rate": 0.0
+    },
+    {
+      "name": "task363693",
+      "ds_name": "physiochemical_protein",
+      "task": "reg",
+      "rows": 1000,
+      "cols": 9,
+      "num_cols": 9,
+      "classes": null,
+      "orig_na_rate": 0.0
+    },
+    {
+      "name": "task363694",
+      "ds_name": "polish_companies_bankruptcy",
+      "task": "clf",
+      "rows": 1000,
+      "cols": 64,
+      "num_cols": 64,
+      "classes": 2,
+      "orig_na_rate": 0.0129
+    },
+    {
+      "name": "task363696",
+      "ds_name": "qsar-biodeg",
+      "task": "clf",
+      "rows": 1000,
+      "cols": 41,
+      "num_cols": 36,
+      "classes": 2,
+      "orig_na_rate": 0.0
+    },
+    {
+      "name": "task363698",
+      "ds_name": "QSAR_fish_toxicity",
+      "task": "reg",
+      "rows": 907,
+      "cols": 6,
+      "num_cols": 6,
+      "classes": null,
+      "orig_na_rate": 0.0
+    },
+    {
+      "name": "task363699",
+      "ds_name": "SDSS17",
+      "task": "clf",
+      "rows": 1000,
+      "cols": 11,
+      "num_cols": 9,
+      "classes": 3,
+      "orig_na_rate": 0.0
+    },
+    {
+      "name": "task363708",
+      "ds_name": "wine_quality",
+      "task": "reg",
+      "rows": 1000,
+      "cols": 12,
+      "num_cols": 11,
+      "classes": null,
+      "orig_na_rate": 0.0
+    }
+  ]
+}
