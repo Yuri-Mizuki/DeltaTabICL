@@ -54,6 +54,7 @@ run_arm() {
             --batch_size "$BS" \
             --micro_batch_size "$MICRO_BS" \
             --num_workers "$WORKERS" \
+            --lora_qkv \
             --lr 1e-4 \
             --new_lr_mult 10.0 \
             --miss_prob 0.70 \
@@ -64,6 +65,12 @@ run_arm() {
             --seed 42 \
             "$@"
     fi
+
+    echo "=== [Sweep] Fast-suite checkpoint curve for ${name} (detects overfitting / best step) ==="
+    for ckpt in results/runs/${name}/step-*.pt; do
+        [ -f "$ckpt" ] || continue
+        $PYTHON scripts/eval_miss.py --ckpt "$ckpt" --task "$task" --suite fast --n_estimators 4
+    done
 
     echo "=== [Eval] ${name} on FULL 36-dataset TabArena suite ==="
     $PYTHON scripts/eval_miss.py --ckpt "$final_ckpt" --task "$task" --suite full --n_estimators 4

@@ -22,6 +22,7 @@ from typing import Dict, Optional, Tuple, Union
 import torch
 from torch import Tensor, nn
 import torch.nn.functional as F
+import torch.nn.utils.parametrize as parametrize
 from torch.utils.checkpoint import checkpoint
 
 from tabicl._model.tabicl import TabICL
@@ -39,6 +40,7 @@ class MissTabICLConfig:
     lora_rank: int = 8              # Block 1: LoRA rank (0 = disabled)
     lora_alpha: float = 16.0
     lora_dropout: float = 0.0
+    lora_qkv: bool = False          # Also apply LoRA to MultiheadAttention in_proj_weight (Q/K/V)
     use_hier_attn: bool = True      # Block 2 (Ours): 3-level hierarchical missingness-aware attention
     use_ccmm: bool = True           # Block 3 (LimiX-2): CCMM masked feature reconstruction head
     use_fourier: bool = False       # Block 4 (TabFM): Residual Fourier cell embedding
@@ -87,13 +89,45 @@ class LoRALinear(nn.Module):
         return out + delta * self.scaling
 
 
-def inject_lora(module: nn.Module, rank: int = 8, alpha: float = 16.0, dropout: float = 0.0) -> int:
-    """Wrap `attn.out_proj`, `linear1`, `linear2` of every MultiheadAttentionBlock with LoRALinear."""
+class LoRAWeightParam(nn.Module):
+    """Zero-init low-rank additive parametrization for raw weight tensors (e.g. MultiheadAttention.in_proj_weight)."""
+
+    def __init__(self, out_features: int, in_features: int, rank: int = 8, alpha: float = 16.0,
+                 dtype: Optional[torch.dtype] = None, device: Optional[torch.device] = None):
+        super().__init__()
+        self.scaling = alpha / float(rank)
+        self.lora_A = nn.Parameter(torch.empty(rank, in_features, dtype=dtype, device=device))
+        self.lora_B = nn.Parameter(torch.zeros(out_features, rank, dtype=dtype, device=device))
+        nn.init.kaiming_uniform_(self.lora_A, a=math.sqrt(5))
+        # lora_B is strictly 0 -> step-0 weight is mathematically identical to original
+
+    def forward(self, weight: Tensor) -> Tensor:
+        return weight + (self.lora_B @ self.lora_A) * self.scaling
+
+
+def inject_lora(
+    module: nn.Module,
+    rank: int = 8,
+    alpha: float = 16.0,
+    dropout: float = 0.0,
+    include_qkv: bool = False,
+) -> int:
+    """Wrap `attn.out_proj`, `linear1`, `linear2` (and optionally `attn.in_proj_weight` Q/K/V) with LoRA."""
     if rank <= 0:
         return 0
     count = 0
     for m in module.modules():
         if isinstance(m, MultiheadAttentionBlock):
+            if include_qkv and getattr(m.attn, "in_proj_weight", None) is not None:
+                w = m.attn.in_proj_weight
+                w.requires_grad = False
+                parametrize.register_parametrization(
+                    m.attn,
+                    "in_proj_weight",
+                    LoRAWeightParam(w.shape[0], w.shape[1], rank=rank, alpha=alpha, dtype=w.dtype, device=w.device),
+                    unsafe=True,
+                )
+                count += 1
             if isinstance(m.attn.out_proj, nn.Linear):
                 m.attn.out_proj = LoRALinear(m.attn.out_proj, rank=rank, alpha=alpha, dropout=dropout)
                 count += 1
@@ -242,7 +276,11 @@ class MissTabICL(nn.Module):
         self.n_lora_layers = 0
         if not cfg.unfreeze_backbone and cfg.lora_rank > 0:
             self.n_lora_layers = inject_lora(
-                self.base, rank=cfg.lora_rank, alpha=cfg.lora_alpha, dropout=cfg.lora_dropout
+                self.base,
+                rank=cfg.lora_rank,
+                alpha=cfg.lora_alpha,
+                dropout=cfg.lora_dropout,
+                include_qkv=cfg.lora_qkv,
             )
 
         embed_dim = self.base.embed_dim

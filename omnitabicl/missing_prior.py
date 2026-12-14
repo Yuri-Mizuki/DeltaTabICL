@@ -61,7 +61,7 @@ def mask_block(X: Tensor, gen: Optional[torch.Generator] = None) -> Tensor:
         return mask
     n_blocks = _rand_int(1, min(3, max(1, C // 2)), gen)
     for _ in range(n_blocks):
-        rc = _sample_count(R, 0.10, 0.45, gen)
+        rc = _sample_count(R, 0.15, 0.65, gen)
         cc = _rand_int(max(1, min(2, C)), min(max(2, C // 2), C), gen)
         rows = torch.randperm(R, device=X.device, generator=gen)[:rc]
         cols = torch.randperm(C, device=X.device, generator=gen)[:cc]

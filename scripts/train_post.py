@@ -170,6 +170,7 @@ def main():
     ap.add_argument("--no_nan_embed", action="store_true", help="Disable Block 1 Kumo NaN-aware embedding")
     ap.add_argument("--lora_rank", type=int, default=8)
     ap.add_argument("--lora_alpha", type=float, default=16.0)
+    ap.add_argument("--lora_qkv", action="store_true", help="Also apply LoRA to MultiheadAttention in_proj_weight (Q/K/V)")
     ap.add_argument("--no_hier_attn", action="store_true", help="Disable Block 2 3-level HierMissingAttn")
     ap.add_argument("--no_ccmm", action="store_true", help="Disable Block 3 LimiX-2 CCMM reconstruction head")
     ap.add_argument("--use_fourier", action="store_true", help="Enable Block 4 TabFM residual Fourier embedding")
@@ -204,6 +205,7 @@ def main():
         use_nan_embed=not args.no_nan_embed,
         lora_rank=args.lora_rank,
         lora_alpha=args.lora_alpha,
+        lora_qkv=args.lora_qkv,
         use_hier_attn=not args.no_hier_attn,
         use_ccmm=not args.no_ccmm,
         use_fourier=args.use_fourier,
