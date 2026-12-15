@@ -241,7 +241,10 @@ def load_official_tabicl(task: str = "clf", checkpoint_path: Optional[str] = Non
         from huggingface_hub import hf_hub_download
 
         fname = "tabicl-classifier-v2-20260212.ckpt" if task == "clf" else "tabicl-regressor-v2-20260212.ckpt"
-        checkpoint_path = hf_hub_download(repo_id="jingang/TabICL", filename=fname, local_files_only=True)
+        try:
+            checkpoint_path = hf_hub_download(repo_id="jingang/TabICL", filename=fname, local_files_only=True)
+        except Exception:
+            checkpoint_path = hf_hub_download(repo_id="jingang/TabICL", filename=fname, local_files_only=False)
 
     ckpt = torch.load(checkpoint_path, map_location=device, weights_only=True)
     model_cfg = dict(ckpt["config"])
