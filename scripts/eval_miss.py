@@ -32,6 +32,7 @@ from omnitabicl.eval_data import (  # noqa: E402
     load_eval_frames_clf,
     load_eval_suite,
     load_pickle_compat,
+    numeric_matrix,
     resolve_repo_path,
 )
 from omnitabicl.inference import MissTabICLInferencer  # noqa: E402
@@ -161,7 +162,7 @@ def main():
 
     reg_raw = load_eval_suite(task="reg", max_rows=1000, seed=42)
     reg_items = [
-        {"name": it.name, "X": np.asarray(it.X, dtype=np.float32), "y": np.asarray(it.y, dtype=np.float32)}
+        {"name": it.name, "X": numeric_matrix(it.X), "y": np.asarray(it.y, dtype=np.float32)}
         for it in reg_raw
     ]
 
