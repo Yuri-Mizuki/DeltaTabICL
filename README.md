@@ -10,7 +10,7 @@
 
 > **OmniTabICL** upgrades official pretrained **TabICLv2 (28M)** into a **3-in-1 (Missingness-Aware + Self-Imputing + Semantic)** tabular foundation model via **strictly zero-initialized architectural branches** and **low-rank continual post-training (~2.5% trainable parameters across 84 LoRA layers, ~2.8–3.6 MB delta checkpoints)** — preserving **exact Step-0 equivalence** (`max_abs_diff < 2.3e-5`) while achieving:
 > - **Phase A (Missingness & Imputation)**: Statistically significant MCAR robustness (`p = 0.030` across 25 TabArena datasets), **4/4 missingness wins** on low-dimensional tables (`+0.0104` ROC-AUC), and **-13.4% zero-shot feature imputation RMSE** (up to **-35.5%** on `openml-abalone`).
-> - **Phase B (Semantic Adapter)**: Stacking a lightweight **0.69%-parameter** column-name semantic adapter (`all-MiniLM-L6-v2`) on top of Phase A yields **+2.23% ROC-AUC** (`Few-Shot 16`) and **+2.08% ROC-AUC** (`Few-Shot 32`) on **8 completely unseen TabArena datasets** in just 10 minutes on a single RTX 4060 Laptop GPU!
+> - **Phase B (Semantic Adapter)**: Stacking a lightweight **0.69%-parameter** column-name semantic adapter (`all-MiniLM-L6-v2`) on top of Phase A yields **+0.0223 ROC-AUC** (`Few-Shot 16`) and **+0.0208 ROC-AUC** (`Few-Shot 32`) on **8 completely unseen TabArena datasets** in just 10 minutes on a single RTX 4060 Laptop GPU!
 
 ---
 
@@ -53,7 +53,7 @@ flowchart TB
 
 ---
 
-## Experimental Results (5,000-Step RTX 4090 Cloud Ablations)
+## Experimental Results: Classification (5,000-Step RTX 4090 Cloud Ablations)
 
 All 4 ablation arms (`M1 → M4`) were trained online on `graph_scm` (`5,000 steps`, `seq_len=1024`, `max_features=64`, `batch_size=32`, 84-layer QKV LoRA, strict FP32) and evaluated with 5-fold CV (`n_estimators=4`).
 
@@ -116,8 +116,8 @@ Official TabICLv2 discards all column names and maps categorical text to anonymo
 | `S4`: BGE-small Dual-Channel + AdaptGate | 0.6542 (`+0.0159`) | 0.6884 (`+0.0116`) | 0.7173 (`-0.0059`) | 0.6662 (`+0.0068`) | 0.8091 (`-0.0183`) | `+0.0020` |
 
 ### Key Phase B Findings
-- **Schema-Level Column Semantics Dominate (`S1` #1 Overall)**: Injecting column-name semantics alone yields **+2.23% (`Few-Shot 16`)**, **+2.08% (`Few-Shot 32`)**, **+0.96% (`Few-Shot 64`)**, and **+1.67% (`FS-64 + MCAR 30%`)** on 8 unseen datasets — while being **10× faster** than cell-level encoding!
-- **Why Cell-Level Text Hurts Full-Shot (`S2`: -5.5%)**: Adding dense 384-dim embeddings to every cell blurs TabICLv2's crisp exact-match ordinal identity on high-cardinality categories at `N=800`, whereas column-level schema semantics preserve exact cell identities completely.
+- **Schema-Level Column Semantics Dominate (`S1` #1 Overall)**: Injecting column-name semantics alone yields **+0.0223 (`Few-Shot 16`)**, **+0.0208 (`Few-Shot 32`)**, **+0.0096 (`Few-Shot 64`)**, and **+0.0167 (`FS-64 + MCAR 30%`)** ROC-AUC on 8 unseen datasets — while being **10× faster** than cell-level encoding!
+- **Why Cell-Level Text Hurts Full-Shot (`S2`: -0.0551)**: Adding dense 384-dim embeddings to every cell blurs TabICLv2's crisp exact-match ordinal identity on high-cardinality categories at `N=800`, whereas column-level schema semantics preserve exact cell identities completely.
 - **MiniLM > BGE-small under Low-Data Meta-Training**: General-purpose `all-MiniLM-L6-v2` (22M) outperforms retrieval-tuned `bge-small-en-v1.5` (`+0.0069` vs `+0.0020`) on short tabular strings.
 
 <p align="center">
@@ -164,6 +164,18 @@ bash scripts/run_cloud_ablations.sh reg   # Regression M1->M4
 bash scripts/run_cloud_ablations.sh all   # Both CLF + REG + figures
 ```
 
+### 5. Phase B: Semantic Adapter Training & Evaluation (8 GB VRAM, ~10 min)
+```bash
+# Requires sentence-transformers for the frozen text encoder
+pip install sentence-transformers
+
+# Meta-train S1 (Column-Name Only) stacked on Phase A m3_clf
+python scripts/train_semantic.py --name sem_s1 --init_delta results/runs/m3_clf/step-05000.pt --sem_mode col_only
+
+# Evaluate zero-shot transfer on 8 held-out TabArena datasets
+python scripts/eval_semantic.py --ckpts official S1=results/runs/sem_s1/step-00400.pt
+```
+
 ---
 
 ## Repository Structure
@@ -173,11 +185,14 @@ OmniTabICL/
 ├── omnitabicl/
 │   ├── model_wrapper.py        # MissTabICL (Blocks 1-4, 84-layer QKV/Out/FFN LoRA, impute())
 │   ├── missing_prior.py        # Pure-PyTorch Kumo 4-family missingness prior + LimiX-2 query mask
+│   ├── semantic.py             # Phase B SemanticAdapter & Context-Size Adaptive Gate
 │   ├── inference.py            # NaN-preserving preprocessing & FP32 Latin ensemble inferencer
 │   └── eval_data.py            # Self-contained TabArena v0.1 / OpenML dataset loader
 ├── scripts/
-│   ├── train_post.py           # Continual post-training (online graph_scm or --prior_cache)
+│   ├── train_post.py           # Phase A continual post-training (online graph_scm or --prior_cache)
 │   ├── eval_miss.py            # Fast (9 clf / 4 reg) & Full (25 clf / 11 reg) + imputation eval
+│   ├── train_semantic.py       # Phase B cross-dataset episodic semantic meta-training
+│   ├── eval_semantic.py        # Phase B held-out 8-dataset few-shot & missingness eval
 │   ├── eval_xgb_full.py        # XGBoost Native NaN 36-dataset baseline
 │   ├── build_benchmark_suite.py# Downloads & caches 36 TabArena v0.1 datasets
 │   ├── gen_prior_cache.py      # Multi-threaded local graph_scm cache generator
@@ -196,7 +211,7 @@ OmniTabICL/
 
 - [x] **Phase A (Engineering & Local Verification)**: Zero-init `MissTabICL` (Blocks 1–4 + 84-layer QKV LoRA), 36-dataset TabArena suite, 5/5 unit tests, local CRN A/B validation.
 - [x] **Phase A (Cloud 5,000-Step CLF Ablations)**: Full `M1 → M4` 5,000-step RTX 4090 runs, checkpoint sweeps (`1k–5k`), 25-dataset Wilcoxon significance analysis, `-13.4%` zero-shot imputation RMSE, and mechanistic interpretability plots.
-- [x] **Phase B (Semantic Adapter)**: Dual-channel zero-init `SemanticAdapter` + Context-Size Adaptive Gate (`omnitabicl/semantic.py`), MiniLM vs BGE-small encoder A/B test, column vs cell channel ablation, achieving **+2.23% ROC-AUC** (`Few-Shot 16`) & **+2.08%** (`Few-Shot 32`) on 8 unseen TabArena datasets.
+- [x] **Phase B (Semantic Adapter)**: Dual-channel zero-init `SemanticAdapter` + Context-Size Adaptive Gate (`omnitabicl/semantic.py`), MiniLM vs BGE-small encoder A/B test, column vs cell channel ablation, achieving **+0.0223 ROC-AUC** (`Few-Shot 16`) & **+0.0208** (`Few-Shot 32`) on 8 unseen TabArena datasets.
 
 ---
 

@@ -10,7 +10,7 @@
 
 > **OmniTabICL** 在官方预训练权重 **TabICLv2 (28M)** 之上，通过**严格零初始化的新增架构分支**与**轻量持续后训练（84 层全链路 LoRA，仅 ~2.5% 可训练参数，增量权重 ~2.8–3.6 MB）**，将其升级为 **“缺失值感知 + 零样本填补 + 语义理解”三合一**表格基础模型：
 > - **阶段 A（缺失值与填补）**：25 数据集 TabArena 上取得 **MCAR 30% 统计学显著反超（`+0.0045, p = 0.030`）**、低维表 **4/4 全缺失机制反超（`+0.0104`）**，并将**零样本缺失值填补 RMSE 降低 13.4%**（`abalone` 降低 **35.5%**）。
-> - **阶段 B（语义理解适配器）**：在阶段 A (`m3_clf`) 之上叠加仅 **0.69% 参数（19.7 万）**的列名语义适配器（`all-MiniLM-L6-v2`），单张笔记本 RTX 4060 训练 10 分钟即在 **8 个从未见过的 TabArena 真实数据集**上取得 **Few-Shot 16 `+2.23%`** 与 **Few-Shot 32 `+2.08%`** ROC-AUC 巨幅提升！
+> - **阶段 B（语义理解适配器）**：在阶段 A (`m3_clf`) 之上叠加仅 **0.69% 参数（19.7 万）**的列名语义适配器（`all-MiniLM-L6-v2`），单张笔记本 RTX 4060 训练 10 分钟即在 **8 个从未见过的 TabArena 真实数据集**上取得 **Few-Shot 16 `+0.0223`** 与 **Few-Shot 32 `+0.0208`** ROC-AUC 巨幅提升！
 
 ---
 
@@ -46,9 +46,14 @@ flowchart TB
 | **积木 3** | 清华 LimiX-2 | 挂载在 `tf_row.blocks[:-1]` 格子特征上的 **CCMM 完形填空重建头**，提供稠密特征监督，并解锁**零样本缺失值填补（`impute()`）**。 |
 | **积木 4** | Google TabFM | 零初始化**残差 Fourier 频谱编码**（`--use_fourier`），强化连续数值表征与特征重建精度。 |
 
+### 关键工程保障
+- **严格 FP32 推理与后训练**：规避了均值重复填充在 `bf16` 下触发的注意力数值崩溃（官方 TabICLv2 在部分数据集上也会出现如 `task363673 block_30: 0.7940 → 0.4417` 的掉点）；在 `seq_len=1024, max_features=64` 下仅占 ~3.5–4.8 GB 显存。
+- **类别 `-1` 编码保留**：数值列在预处理后还原 `NaN`，而高基数类别列保留 `-1` 序数编码并同步把完整布尔 `missing_mask` 传入模型。
+- **差分学习率与自动多任务配平**：LoRA 适配器使用 `1e-4`，零初始化新头使用 `10×`（`1e-3`），并自动配平 `ccmm_weight`（分类 `0.10` / 回归 `0.02`）。
+
 ---
 
-## 实验结果（RTX 4090 云端 5,000 步正式消融）
+## 实验结果：分类任务（RTX 4090 云端 5,000 步正式消融）
 
 全部 4 组消融（`M1 → M4`）均在在线 `graph_scm` 先验上训练 5,000 步（`seq_len=1024, max_features=64, batch_size=32`，84 层 QKV LoRA，严格 FP32），采用 5 折交叉验证（`n_estimators=4`）评测。
 
@@ -111,8 +116,8 @@ flowchart TB
 | `S4`：BGE-small 双通道 + 自适应门控 | 0.6542 (`+0.0159`) | 0.6884 (`+0.0116`) | 0.7173 (`-0.0059`) | 0.6662 (`+0.0068`) | 0.8091 (`-0.0183`) | `+0.0020` |
 
 ### 阶段 B 核心消融发现
-- **列名级 Schema 语义完胜单元格文本注入（`S1` 全场第一）**：仅注入列名语义即在 8 个未见数据集上取得 **Few-Shot 16 `+2.23%`**、**Few-Shot 32 `+2.08%`**、**Few-Shot 64 `+0.96%`** 与 **FS-64+MCAR30 `+1.67%`** 的全面反超，且推理速度比单元格编码快 **10×**！
-- **为什么单元格文本注入会伤及大样本（`S2` Full-Shot -5.5%）**：把 384 维稠密文本向量直接叠加到每个单元格会模糊 TabICLv2 在大样本高基数类别上的精确匹配能力；而列名级语义完全保留了单元格精确数值/类别身份。
+- **列名级 Schema 语义完胜单元格文本注入（`S1` 全场第一）**：仅注入列名语义即在 8 个未见数据集上取得 **Few-Shot 16 `+0.0223`**、**Few-Shot 32 `+0.0208`**、**Few-Shot 64 `+0.0096`** 与 **FS-64+MCAR30 `+0.0167`** ROC-AUC 的全面反超，且推理速度比单元格编码快 **10×**！
+- **为什么单元格文本注入会伤及大样本（`S2` Full-Shot -0.0551）**：把 384 维稠密文本向量直接叠加到每个单元格会模糊 TabICLv2 在大样本高基数类别上的精确匹配能力；而列名级语义完全保留了单元格精确数值/类别身份。
 - **小数据元训练下 MiniLM 优于 BGE-small**：通用语义编码器 `all-MiniLM-L6-v2`（22M）比检索向 `bge-small-en-v1.5` 泛化更平滑（`+0.0069 vs +0.0020`）。
 
 <p align="center">
@@ -139,6 +144,40 @@ python scripts/eval_miss.py --ckpt results/runs/m3_local_500/step-00500.pt --tas
 
 # 4. 云端单卡（24 GB）5,000 步正式消融
 bash scripts/run_cloud_ablations.sh clf
+
+# 5. 阶段 B：语义理解适配器训练与评测（8 GB 显存，约 10 分钟）
+pip install sentence-transformers
+python scripts/train_semantic.py --name sem_s1 --init_delta results/runs/m3_clf/step-05000.pt --sem_mode col_only
+python scripts/eval_semantic.py --ckpts official S1=results/runs/sem_s1/step-00400.pt
+```
+
+---
+
+## 仓库结构
+
+```text
+OmniTabICL/
+├── omnitabicl/
+│   ├── model_wrapper.py        # MissTabICL 主干（积木 1–4、84 层 QKV/Out/FFN LoRA、impute()）
+│   ├── missing_prior.py        # 纯 PyTorch 版 Kumo 4 类缺失先验 + LimiX-2 完形掩码
+│   ├── semantic.py             # 阶段 B SemanticAdapter 与样本量自适应门控
+│   ├── inference.py            # 保留 NaN 的预处理与 FP32 Latin 集成推理器
+│   └── eval_data.py            # TabArena v0.1 / OpenML 评测数据加载器
+├── scripts/
+│   ├── train_post.py           # 阶段 A 持续后训练（支持在线 graph_scm 与 --prior_cache）
+│   ├── eval_miss.py            # Fast（9 分类 / 4 回归）与 Full（25 分类 / 11 回归）及填补评测
+│   ├── train_semantic.py       # 阶段 B 跨数据集元训练脚本
+│   ├── eval_semantic.py        # 阶段 B 未见 8 数据集少样本与缺失联合评测
+│   ├── eval_xgb_full.py        # XGBoost 原生 NaN 36 数据集基线评测
+│   ├── build_benchmark_suite.py# 下载并缓存 36 个 TabArena v0.1 数据集
+│   ├── gen_prior_cache.py      # 多线程本地 graph_scm 先验缓存生成器
+│   ├── compare_results.py      # 自动生成含 Wilcoxon p 值的 Markdown 对比表
+│   ├── plot_results.py         # 论文级可视化出图
+│   ├── run_local_rehearsal.py  # 本地 8 GB 显存 CRN 对照预演脚本
+│   └── run_cloud_ablations.sh  # 支持断点续跑的云端 5,000 步 M1->M4 一键消融脚本
+├── tests/
+│   └── test_smoke.py           # 5 项端到端单元测试
+└── results/                    # 基线记录、云端评测 JSON、汇总表与图表
 ```
 
 ---
@@ -146,7 +185,7 @@ bash scripts/run_cloud_ablations.sh clf
 ## 路线图
 
 - [x] **阶段 A（工程验证 + 云端 5,000 步正式消融）**：完成零初始化 `MissTabICL`（积木 1–4 + 84 层 QKV LoRA）、36 数据集 TabArena 评测体系、4 组 5,000 步 4090 正式消融、1k–5k 步数扫描、`-13.4%` 零样本填补与三层注意力可解释性分析。
-- [x] **阶段 B（语义理解适配器）**：完成零初始化双通道 `SemanticAdapter` 与样本量自适应门控（`omnitabicl/semantic.py`）、MiniLM vs BGE-small 对比及列/格通道消融，在 8 个未见 TabArena 数据集上取得 **Few-Shot 16 `+2.23%`** 与 **Few-Shot 32 `+2.08%`** ROC-AUC 提升。
+- [x] **阶段 B（语义理解适配器）**：完成零初始化双通道 `SemanticAdapter` 与样本量自适应门控（`omnitabicl/semantic.py`）、MiniLM vs BGE-small 对比及列/格通道消融，在 8 个未见 TabArena 数据集上取得 **Few-Shot 16 `+0.0223`** 与 **Few-Shot 32 `+0.0208`** ROC-AUC 提升。
 
 ---
 
