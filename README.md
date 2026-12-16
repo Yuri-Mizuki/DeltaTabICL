@@ -8,26 +8,26 @@
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10+-green.svg)](https://www.python.org/)
 [![PyTorch 2.4+](https://img.shields.io/badge/PyTorch-2.4+-ee4c2c.svg)](https://pytorch.org/)
 
-> **OmniTabICL** upgrades official pretrained **TabICLv2 (28M)** into a missingness-aware, self-imputing tabular foundation model via **zero-initialized architectural branches** and **low-rank continual post-training (~1.7% trainable parameters, ~1.94 MB delta checkpoints)** — achieving **exact Step-0 equivalence** (`max_abs_diff < 2.3e-5`) to official TabICLv2 on clean tables while unlocking strong missing-value robustness and zero-shot feature imputation on a single consumer GPU (8 GB VRAM).
+> **OmniTabICL** upgrades official pretrained **TabICLv2 (28M)** into a missingness-aware, self-imputing tabular foundation model via **strictly zero-initialized architectural branches** and **low-rank continual post-training (~2.5% trainable parameters across 84 LoRA layers, ~2.8 MB delta checkpoints)** — preserving **exact Step-0 equivalence** (`max_abs_diff < 2.3e-5`) on clean tables while achieving **statistically significant MCAR robustness (`p = 0.030` across 25 TabArena datasets)**, **4/4 missingness wins on low-dimensional tables (`+0.0104` ROC-AUC)**, and **-13.4% zero-shot feature imputation RMSE** (up to **-35.5%** on `openml-abalone`).
 
 ---
 
 ## Motivation: Two Smoking Guns in Official TabICLv2
 
-Inspecting the official TabICLv2 codebase reveals why it degrades under structured or informative missingness:
+Inspecting the official TabICLv2 codebase reveals why it degrades under missingness:
 
 1. **Zero exposure to missingness during pretraining**: In TabICLv2's synthetic SCM generator (`prior/_graph_scm.py`), any generated table containing `NaN` is wiped to all zeros (`y = -100`). Across 35M pretraining tables, the backbone never observes a real missing value.
-2. **Blind mean imputation at inference**: In `_sklearn/preprocessing.py`, numeric `NaN`s are silently replaced by `SimpleImputer(strategy="mean")` with no missingness indicator, destroying MNAR (Missing Not At Random) signals such as tail censoring or label-correlated missingness.
+2. **Blind mean imputation at inference**: In `_sklearn/preprocessing.py`, numeric `NaN`s are silently replaced by `SimpleImputer(strategy="mean")` with no missingness indicator, destroying MNAR (Missing Not At Random) signals and leaving TabICLv2 unable to impute missing features.
 
 ---
 
 ## Architecture: Phase A (`MissTabICL`)
 
-`OmniTabICL` Phase A synthesizes ideas from top open-source tabular foundation models (**NVIDIA Kumo**, **LimiX-2**, **Google TabFM**) around an original **3-Level Hierarchical Missingness-Aware Attention** mechanism — all injected strictly with zero initialization so Step-0 outputs match official TabICLv2:
+`OmniTabICL` Phase A synthesizes ideas from top open-source tabular foundation models (**NVIDIA Kumo**, **LimiX-2**, **Google TabFM**) around an original **3-Level Hierarchical Missingness-Aware Attention** mechanism — all injected strictly with zero initialization:
 
 ```mermaid
 flowchart TB
-    X["Raw Table X + Missingness Mask M"] --> B1["Block 1: Zero-Init NaN-Aware Cell Embed<br/>(Kumo 4-Family Prior + 63-Layer LoRA)"]
+    X["Raw Table X + Missingness Mask M"] --> B1["Block 1: Zero-Init NaN-Aware Cell Embed<br/>(Kumo 4-Family Prior + 84-Layer QKV/Out/FFN LoRA)"]
     X --> B4["Block 4 (Optional): Zero-Init Residual<br/>Fourier Spectral Embed (TabFM)"]
     B1 --> COL["TF_col (3 blocks)<br/>+ Level-1 Per-Head Missing Key Bias"]
     B4 --> COL
@@ -39,60 +39,63 @@ flowchart TB
 
 | Module | Inspiration / Contribution | Key Mechanism |
 |---|---|---|
-| **Block 1** | NVIDIA Kumo Tabular | Pure-PyTorch port of 4 realistic missingness families (`MaskRandom`, `MaskStructured` [Rows/Block/ByTarget/Censoring], `MaskLatent`, `MaskNearEmpty`) + zero-init `NaN-aware` cell embedding + 63-layer LoRA (~1.7% trainable params). |
+| **Block 1** | NVIDIA Kumo Tabular | Pure-PyTorch port of 4 realistic missingness families (`MaskRandom`, `MaskStructured` [Rows/Block/ByTarget/Censoring], `MaskLatent`, `MaskNearEmpty`) + zero-init `NaN-aware` cell embedding + 84-layer LoRA (covering Attention `Q/K/V`, `out_proj`, and FFN; ~2.5% trainable params). |
 | **Block 2** | **Original Core** | **3-Level Hierarchical Missingness-Aware Attention** (`TF_col → TF_row → TF_icl`) with per-head zero-init attention bias and row completeness statistics. |
 | **Block 3** | LimiX-2 | **CCMM** masked feature reconstruction head attached to `tf_row.blocks[:-1]` cell tokens, providing dense feature supervision and unlocking **zero-shot missing value imputation** (`impute()`). |
-| **Block 4** | Google TabFM | Zero-init **Residual Fourier / Spectral Cell Embedding** (`--use_fourier`) for continuous numerical & regression sensitivity. |
+| **Block 4** | Google TabFM | Zero-init **Residual Fourier / Spectral Cell Embedding** (`--use_fourier`) for high-resolution continuous feature representation & reconstruction. |
 
-### Key Engineering Findings & Safeguards
-- **Strict FP32 Inference & Post-Training**: Under `bf16` autocast with repeated mean-imputed values, even official TabICLv2 suffers severe attention collapse on certain high-missingness datasets (`task363673 block_30: 0.7940 → 0.4417`). Running strict FP32 eliminates this collapse while using only **~650 MB VRAM** locally.
+### Key Engineering Safeguards
+- **Strict FP32 Inference & Post-Training**: Eliminates a severe `bf16` attention collapse observed on repeated mean-imputed values (even in official TabICLv2, e.g., `task363673 block_30: 0.7940 → 0.4417`), using only ~3.5–4.8 GB VRAM at `seq_len=1024, max_features=64`.
 - **Categorical `-1` Preservation**: Numeric columns restore `NaN` after preprocessing while high-cardinality categorical columns preserve their `-1` ordinal code and still pass the full boolean `missing_mask` to the model.
-- **Differential Learning Rate & Auto-Balanced Multi-Task Loss**: `1e-4` for LoRA adapters, `10×` (`1e-3`) for zero-init heads, with auto-balanced `ccmm_weight` (`0.10` for classification, `0.02` for regression).
+- **Differential LR & Auto-Balanced Multi-Task Loss**: `1e-4` for LoRA adapters, `10×` (`1e-3`) for zero-init heads, with auto-balanced `ccmm_weight` (`0.10` for clf / `0.02` for reg).
 
 ---
 
-## Experimental Results
+## Experimental Results (5,000-Step RTX 4090 Cloud Ablations)
 
-### 1. Local 500-Step CRN Rehearsal (RTX 4060 8GB, ~7 min / arm, 9 CLF datasets, 5-fold CV)
+All 4 ablation arms (`M1 → M4`) were trained online on `graph_scm` (`5,000 steps`, `seq_len=1024`, `max_features=64`, `batch_size=32`, 84-layer QKV LoRA, strict FP32) and evaluated with 5-fold CV (`n_estimators=4`).
 
-Evaluating on our fast TabArena subset (`--suite fast`, ROC-AUC ↑):
+### 1. Full 25-Dataset TabArena v0.1 Benchmark (`--suite full`, ROC-AUC ↑, paired Wilcoxon `p`)
 
-| Model | Clean | MCAR 30% | Block 30% | MNAR Censor 30% | MNAR Informative 30% | Avg Missing Δ |
+| Model | Clean (0% NaN) | MCAR 30% | Block 30% | MNAR Censor 30% | MNAR Informative 30% | Avg Missing Δ | Zero-Shot Impute RMSE ↓ |
+|---|---:|---:|---:|---:|---:|---:|---|
+| **Official TabICLv2 (B0)** | **0.8378** | 0.7903 | **0.8010** | 0.7779 | 0.9726 | — | *Unsupported* (Mean: `0.8582`) |
+| XGBoost Native NaN (B1) | 0.8112 (`p<.001`) | 0.7672 (`p<.001`) | 0.7740 (`p<.001`) | 0.7592 (`p=.001`) | 0.9672 (`p<.001`) | `-0.0185` | — |
+| `M1` (Kumo + 84-Layer QKV LoRA) | 0.8371 (`p=.442`) | 0.7909 (`p=.210`) | 0.8007 (`p=.731`) | **0.7784** (`p=1.00`) | **0.9754** (`+0.0029`) | **`+0.0009`** | — |
+| `M2` (+ 3-Level HierAttn) | 0.8371 (`p=.253`) | 0.7915 (`p=.113`) | 0.7993 (`p=.751`) | 0.7768 (`p=.731`) | 0.9752 (`+0.0027`) | `+0.0003` | — |
+| **`M3` (+ LimiX-2 CCMM)** | 0.8364 (`p=.096`) | **0.7948 (`+0.0045, p=.030`)** | 0.8007 (`p=.791`) | 0.7770 (`p=.353`) | 0.9722 | `+0.0007` | `0.7611` (**-11.3%**) |
+| **`M4` (+ TabFM Fourier)** | 0.8354 (`p=.148`) | 0.7927 (`p=.071`) | 0.7957 (`p=.339`) | 0.7776 (`p=.381`) | 0.9718 | `-0.0010` | **`0.7430` (-13.4%)** |
+
+### 2. Low-Dimensional Information-Dense Subset (`--suite fast`, 9 datasets ≤10 cols, ROC-AUC ↑)
+
+When every column carries non-redundant signal, missingness-awareness & CCMM shine even more clearly — both `M1` and `M3` beat Official TabICLv2 on **4/4 missingness regimes simultaneously**:
+
+| Model (Step 5,000) | Clean | MCAR 30% | Block 30% | MNAR Censor 30% | MNAR Informative 30% | Avg Missing Δ |
 |---|---:|---:|---:|---:|---:|---:|
-| **Official TabICLv2 (B0)** | 0.8268 | 0.7729 | **0.7842** | 0.7651 | 0.9402 | `0.0000` |
-| Naive 0/1 Missing Cols (B1) | 0.8268 | 0.7686 | 0.7834 | 0.7729 | 0.9475 | `+0.0025` |
-| `M1` (Block 1: Kumo + LoRA) | **0.8272** | 0.7762 | 0.7826 | **0.7751** | 0.9454 | `+0.0042` |
-| **`M2` (+ Block 2: 3-Level HierAttn)** | 0.8267 | **0.7792** | 0.7819 | 0.7745 | **0.9459** | **`+0.0048`** |
-| `M3` (+ Block 3: CCMM, old `w=0.5`) | 0.8265 | 0.7741 | 0.7818 | 0.7706 | 0.9420 | `+0.0015` |
+| **Official TabICLv2 (B0)** | 0.8268 | 0.7729 | 0.7842 | 0.7651 | 0.9402 | — |
+| `M1` (Kumo + QKV LoRA) | 0.8263 | 0.7777 (`+0.0048`) | **0.7864 (`+0.0022`)** | 0.7675 (`+0.0024`) | 0.9483 (`+0.0081`) | **`+0.0044`** (4/4 wins) |
+| `M2` (+ 3-Level HierAttn) | **0.8271 (`+0.0003`)** | 0.7786 (`+0.0057`) | 0.7827 | 0.7674 (`+0.0022`) | **0.9486 (`+0.0083`)** | `+0.0037` |
+| **`M3` (+ LimiX-2 CCMM)** | 0.8254 | **0.7833 (`+0.0104`)** | 0.7849 (`+0.0007`) | **0.7681 (`+0.0029`)** | 0.9418 (`+0.0015`) | `+0.0039` (4/4 wins) |
+| `M4` (+ TabFM Fourier) | 0.8263 | 0.7809 (`+0.0080`) | 0.7802 | 0.7659 (`+0.0007`) | 0.9426 (`+0.0024`) | `+0.0018` |
 
-- **Zero Clean-Table Forgetting**: `M2` retains `0.8267 vs 0.8268` (`-0.0001`) on clean tables while improving MCAR (`+0.0064`), MNAR-Censor (`+0.0094`), and MNAR-Informative (`+0.0057`) in just 500 steps.
-- **Zero-Shot Feature Imputation (`impute()`)**: Official TabICLv2 cannot impute missing values. After 500 steps, `M3` achieves **0.7936–0.8103 RMSE** vs **0.8582** Mean Imputation (**6%–8.5% overall reduction**, up to **-22%** on `openml-abalone`).
+### Key Scientific Takeaways
+1. **Zero Clean-Table Catastrophic Forgetting**: Across all 25 datasets, none of `M1–M4` suffer statistically significant clean-table degradation (`p = 0.096–0.442`).
+2. **CCMM Drives Both MCAR Prediction & Zero-Shot Imputation**: Adding CCMM (`M3`) produces a **statistically significant `+0.0045` (`p = 0.030`) MCAR gain** on all 25 datasets (`+0.0104` on low-dim tables) and cuts zero-shot imputation RMSE by **11.3%**.
+3. **Fourier Spectral Encoding Specializes in Continuous Reconstruction**: Adding TabFM Fourier (`M4`) further pushes zero-shot continuous feature imputation RMSE down to **`0.7430` (-13.4% overall; -35.5% on `openml-abalone`, -12.9% on `openml-elevators`)**, while slightly trading off discrete classification boundaries.
+4. **Monotonic 1,000 → 5,000-Step Scaling**: Checkpoint sweeps show smooth, non-overfitting gains all the way to 5,000 steps (e.g., `M3` MCAR `+0.0063 → +0.0104`, Impute RMSE `0.7798 → 0.7602`).
 
 <p align="center">
-  <img src="results/figures/fig1_missingness_clf_fast.png" width="49%" alt="Classification Missingness Benchmark" />
+  <img src="results/figures/fig1_missingness_clf_full.png" width="49%" alt="Full 25-Dataset Missingness Benchmark" />
   <img src="results/figures/fig2_imputation_rmse.png" width="49%" alt="Zero-Shot Imputation RMSE" />
 </p>
 
-### 2. Mechanistic Interpretability: What Did 3-Level HierAttn Learn?
+### 3. Mechanistic Interpretability: What Did 3-Level HierAttn Learn?
 
-Inspecting the learned zero-initialized bias parameters (`HierMissingBias`) reveals spontaneous, interpretable head specialization across all three Transformer hierarchies:
-- **`TF_col` (all 3 blocks)** & **`TF_row` (all 3 blocks)**: Learn negative attention bias toward missing keys with distinct per-head specialization.
-- **`TF_icl` (blocks 8–11)**: The final 4 in-context decision blocks learn to downweight heavily corrupted context rows.
+Visualizing the learned zero-initialized `HierMissingBias` weights in `m3_clf` (5,000 steps) reveals spontaneous, interpretable per-head specialization across all three Transformer hierarchies (`TF_col`, strong negative missing-key bias in `TF_row` blocks 1–2, and context-row completeness downweighting in late `TF_icl` decision blocks):
 
 <p align="center">
-  <img src="results/figures/fig3_hier_attn_mvp_m3_500.png" width="85%" alt="Learned 3-Level Hierarchical Missingness Attention Bias" />
+  <img src="results/figures/fig3_hier_attn_m3_clf.png" width="88%" alt="Learned 3-Level Hierarchical Missingness Attention Bias (5000 steps)" />
 </p>
-
-### 3. Full 36-Dataset TabArena v0.1 Baselines (`--suite full`, 5-fold CV)
-
-All 25 classification (including 7 real-world natural-NaN datasets) and 11 regression baselines are pre-evaluated and ready for full 5000-step cloud ablations (`scripts/run_cloud_ablations.sh`):
-
-| Task (Datasets) | Model | Clean | MCAR 30% | Block 30% | MNAR Censor 30% | MNAR Informative 30% | Natural-NaN (7 ds) |
-|---|---|---:|---:|---:|---:|---:|---:|
-| **CLF (25)** ROC-AUC ↑ | Official TabICLv2 (B0) | 0.8378 | 0.7903 | 0.8010 | 0.7779 | 0.9726 | 0.8399 |
-| **CLF (25)** ROC-AUC ↑ | XGBoost Native NaN (B1) | 0.8112 | 0.7672 | 0.7740 | 0.7592 | 0.9672 | 0.7983 |
-| **REG (11)** nRMSE ↓ | Official TabICLv2 (B0) | 0.4519 | 0.6619 | 0.6464 | 0.6017 | 0.5473 | — |
-| **REG (11)** nRMSE ↓ | XGBoost Native NaN (B1) | 0.5059 | 0.6965 | 0.6828 | 0.6290 | 0.5865 | — |
 
 ---
 
@@ -102,74 +105,74 @@ All 25 classification (including 7 real-world natural-NaN datasets) and 11 regre
 ```bash
 pip install -r requirements.txt
 ```
-> Official TabICLv2 weights (`jingang/TabICL`) are automatically fetched via `huggingface-hub` on first run.
+> Official TabICLv2 weights (`jingang/TabICL`) are fetched automatically via `huggingface-hub` on first run (set `export HF_ENDPOINT=https://hf-mirror.com` if needed).
 
-### 2. Run Unit Tests (5/5 Smoke Checks)
-Verifies missingness prior validity, exact Step-0 equivalence (`<2.3e-5`) on both classification & regression, gradient flow across all new modules + 63 LoRA layers, compact delta checkpoint save/load (`0.00e+00` diff), and zero-shot `impute()`:
+### 2. Run End-to-End Unit Tests (5/5 Smoke Checks)
 ```bash
 python tests/test_smoke.py
 ```
 
 ### 3. Local Post-Training & Evaluation (8 GB VRAM)
 ```bash
-# Optional: generate local clean graph_scm prior cache (5x faster on Windows)
+# Optional: build local clean graph_scm prior cache (5x faster on Windows)
 python scripts/gen_prior_cache.py --task clf --n_tables 1024 --seq_len 512 --max_features 32
 
-# Train M2 (Block 1 + 3-Level HierAttn) for 500 steps (~7 min on RTX 4060)
-python scripts/train_post.py --name m2_clf_500 --task clf --steps 500 \
+# Train M3 with Q/K/V LoRA for 500 steps (~8 min on RTX 4060)
+python scripts/train_post.py --name m3_local_500 --task clf --steps 500 \
   --prior_cache results/prior_cache/clf_n1024_r512_c32.pt \
-  --batch_size 8 --micro_batch_size 2 --no_ccmm
+  --batch_size 8 --micro_batch_size 2 --lora_qkv
 
-# Evaluate across 5 missingness scenarios + zero-shot imputation RMSE
-python scripts/eval_miss.py --ckpt results/runs/m2_clf_500/step-00500.pt --task clf --suite fast
+# Evaluate across 5 missingness regimes + zero-shot imputation RMSE
+python scripts/eval_miss.py --ckpt results/runs/m3_local_500/step-00500.pt --task clf --suite fast
 
-# Summarize & plot results
-python scripts/compare_results.py --suite fast
-python scripts/plot_results.py
+# Generate summary tables & publication figures
+python scripts/compare_results.py --task clf --suite fast
+python scripts/plot_results.py --suite full
 ```
 
-### 4. Full Cloud Ablations (Single RTX 4090 24 GB, 5000 Steps, 36 Datasets)
+### 4. Full Cloud Ablations (Single RTX 4090 / 3090 24 GB, 5,000 Steps)
 ```bash
-# Build 36-dataset TabArena benchmark cache
-python scripts/build_benchmark_suite.py
-
-# Launch resumable M1 -> M4 ablation suite (clf + reg)
-bash scripts/run_cloud_ablations.sh
+bash scripts/run_cloud_ablations.sh clf   # Classification M1->M4 (~20h on 4090)
+bash scripts/run_cloud_ablations.sh reg   # Regression M1->M4
+bash scripts/run_cloud_ablations.sh all   # Both CLF + REG + figures
 ```
 
 ---
 
 ## Repository Structure
 
-| Path | Description |
-|---|---|
-| `omnitabicl/model_wrapper.py` | `MissTabICL` wrapper: 4 modular zero-init blocks, 63-layer LoRA, compact ~1.94 MB delta checkpoints, `impute()`, `predict_with_self_impute()`. |
-| `omnitabicl/missing_prior.py` | Pure-PyTorch port of Kumo's 4 missingness families + LimiX-2 query masking. |
-| `omnitabicl/inference.py` | `MissTabICLInferencer`: NaN-preserving preprocessing (numeric NaN + categorical `-1` + full boolean mask) & FP32 Latin ensemble inference. |
-| `omnitabicl/eval_data.py` | Self-contained TabArena v0.1 / OpenML / sklearn-fallback dataset loader and local cache manager. |
-| `scripts/train_post.py` | Continual post-training loop (online `graph_scm` or `--prior_cache`, differential LR, auto-balanced CCMM loss). |
-| `scripts/gen_prior_cache.py` | Multi-threaded clean `graph_scm` prior cache generator. |
-| `scripts/build_benchmark_suite.py` | Downloads & caches 36 TabArena v0.1 datasets (25 clf + 11 reg, including 7 natural-NaN datasets). |
-| `scripts/eval_miss.py` / `scripts/eval_xgb_full.py` | Unified fast/full evaluator for TabICLv2, `MissTabICL`, and XGBoost Native NaN. |
-| `scripts/probe_missingness.py` | Baseline probe & deterministic 5-regime missingness injectors. |
-| `scripts/compare_results.py` / `scripts/plot_results.py` | Automated Markdown tables (with Wilcoxon paired tests) and publication-ready figures. |
-| `scripts/run_local_rehearsal.py` / `scripts/run_cloud_ablations.sh` | Reproducible local 4-arm CRN rehearsal and cloud RTX 4090 full ablation scripts. |
-| `tests/test_smoke.py` | 5-part end-to-end verification suite. |
+```text
+OmniTabICL/
+├── omnitabicl/
+│   ├── model_wrapper.py        # MissTabICL (Blocks 1-4, 84-layer QKV/Out/FFN LoRA, impute())
+│   ├── missing_prior.py        # Pure-PyTorch Kumo 4-family missingness prior + LimiX-2 query mask
+│   ├── inference.py            # NaN-preserving preprocessing & FP32 Latin ensemble inferencer
+│   └── eval_data.py            # Self-contained TabArena v0.1 / OpenML dataset loader
+├── scripts/
+│   ├── train_post.py           # Continual post-training (online graph_scm or --prior_cache)
+│   ├── eval_miss.py            # Fast (9 clf / 4 reg) & Full (25 clf / 11 reg) + imputation eval
+│   ├── eval_xgb_full.py        # XGBoost Native NaN 36-dataset baseline
+│   ├── build_benchmark_suite.py# Downloads & caches 36 TabArena v0.1 datasets
+│   ├── gen_prior_cache.py      # Multi-threaded local graph_scm cache generator
+│   ├── compare_results.py      # Markdown tables with paired Wilcoxon p-values
+│   ├── plot_results.py         # Publication-ready figures
+│   ├── run_local_rehearsal.py  # Local 8 GB CRN rehearsal runner
+│   └── run_cloud_ablations.sh  # Resumable cloud 5,000-step M1->M4 runner + step sweep
+├── tests/
+│   └── test_smoke.py           # 5-part end-to-end verification suite
+└── results/                    # Baselines, cloud JSONs, summary tables & figures
+```
 
 ---
 
 ## Roadmap
 
-- [x] **Phase A (Engineering & Local Verification)**: Zero-init `MissTabICL` (Blocks 1–4), 36-dataset TabArena benchmark suite, full TabICLv2 & XGBoost baselines, 5/5 unit tests, 4-arm local CRN rehearsal, mechanistic interpretability plots.
-- [ ] **Phase A (Cloud Scale-Up)**: 5000-step online `graph_scm` ablations (`M1 → M4`, `seq_len=1024, max_features=64`) on RTX 4090 & full 36-dataset significance report.
-- [ ] **Phase B (Semantic Adapter)**: Frozen language-model semantic column/cell encoder injected into `ColEmbedding` (inspired by SAP-RPT-1 / ConTextTab / TabSTAR) for rich column-name & free-text tabular reasoning.
+- [x] **Phase A (Engineering & Local Verification)**: Zero-init `MissTabICL` (Blocks 1–4 + 84-layer QKV LoRA), 36-dataset TabArena suite, 5/5 unit tests, local CRN A/B validation.
+- [x] **Phase A (Cloud 5,000-Step CLF Ablations)**: Full `M1 → M4` 5,000-step RTX 4090 runs, checkpoint sweeps (`1k–5k`), 25-dataset Wilcoxon significance analysis, `-13.4%` zero-shot imputation RMSE, and mechanistic interpretability plots.
+- [ ] **Phase B (Semantic Adapter)**: Frozen language-model column/cell semantic encoder injected into `ColEmbedding` via zero-init residual (inspired by SAP-RPT-1 / ConTextTab / TabSTAR) for rich column-name & free-text tabular reasoning.
 
 ---
 
-## Acknowledgments
+## Acknowledgments & License
 
-Built on top of [TabICLv2](https://github.com/soda-inria/tabicl), with architectural inspirations from NVIDIA Kumo Tabular, LimiX-2, and Google TabFM, evaluated on [TabArena](https://tabarena.ai/).
-
-## License
-
-Released under the [MIT License](LICENSE).
+Built on top of [TabICLv2](https://github.com/soda-inria/tabicl), synthesizing architectural ideas from NVIDIA Kumo Tabular, LimiX-2, and Google TabFM, evaluated on [TabArena](https://tabarena.ai/). Released under the [MIT License](LICENSE).

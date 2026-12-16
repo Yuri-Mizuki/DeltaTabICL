@@ -68,6 +68,8 @@ def plot_missingness_comparison(task: str, suite: str):
             if not run_dir.is_dir() or run_dir.name.startswith("smoke_"):
                 continue
             for ef in sorted(run_dir.glob("eval_*.json")):
+                if "_si" in ef.stem:
+                    continue
                 data = json.loads(ef.read_text(encoding="utf-8"))
                 if data.get("task") != task or data.get("suite", "fast") != suite:
                     continue
@@ -124,21 +126,26 @@ def plot_imputation_rmse():
     if not candidates:
         return None
 
-    # Deduplicate by run_name keeping latest
+    # Deduplicate by run_name keeping latest; prefer full cloud runs (m3_*/m4_*) when available
     by_run = dict(candidates)
+    cloud_keys = [k for k in by_run if k.startswith(("m3_", "m4_"))]
+    if cloud_keys:
+        # Show cloud 5k-step arms + best local regression rehearsal for clean, uncluttered comparison
+        keep = cloud_keys + ([k for k in ["reh_m3_reg"] if k in by_run])
+        by_run = {k: by_run[k] for k in keep}
     ds_names = [p["name"] for p in next(iter(by_run.values()))["per_dataset"]]
     base_vals = [p["mean_rmse"] for p in next(iter(by_run.values()))["per_dataset"]]
 
-    fig, ax = plt.subplots(figsize=(10.8, 4.6))
+    fig, ax = plt.subplots(figsize=(10.5, 4.6))
     x = np.arange(len(ds_names) + 1)
     n = len(by_run) + 1
-    w = min(0.80 / n, 0.21)
+    w = min(0.76 / n, 0.21)
     palette = ["#999999", "#55A868", "#DD8452", "#4C72B0", "#C44E52"]
 
     all_series = [("Mean Imputation (Baseline)", base_vals + [float(np.mean(base_vals))])]
     for rname, imp in by_run.items():
         vals = [p["ccmm_rmse"] for p in imp["per_dataset"]]
-        all_series.append((f"MissTabICL ({rname})", vals + [float(np.mean(vals))]))
+        all_series.append((f"OmniTabICL ({rname})", vals + [float(np.mean(vals))]))
 
     for i, (lbl, vals) in enumerate(all_series):
         off = (i - (n - 1) / 2.0) * w
@@ -149,14 +156,14 @@ def plot_imputation_rmse():
             if i > 0:
                 pct = 100.0 * (h - all_series[0][1][j]) / all_series[0][1][j]
                 txt += f"\n({pct:+.1f}%)"
-            ax.text(b.get_x() + b.get_width() / 2, h + 0.015, txt, ha="center", va="bottom", fontsize=6.5)
+            ax.text(b.get_x() + b.get_width() / 2, h + 0.015, txt, ha="center", va="bottom", fontsize=7.5)
 
     ax.set_xticks(x)
     ax.set_xticklabels(ds_names + ["Mean\n(4 Datasets)"])
     ax.set_ylabel("Standardized Imputation RMSE (lower is better)")
     ax.set_title("Zero-Shot Missing Value Imputation via CCMM Head (30% MCAR)")
-    ax.set_ylim(0, max(v for _, vs in all_series for v in vs) * 1.22)
-    ax.legend(frameon=False, loc="upper left")
+    ax.set_ylim(0, max(v for _, vs in all_series for v in vs) * 1.24)
+    ax.legend(frameon=False, loc="upper left", ncol=2)
     fig.tight_layout()
     out = FIG_DIR / "fig2_imputation_rmse.png"
     fig.savefig(out, bbox_inches="tight")
