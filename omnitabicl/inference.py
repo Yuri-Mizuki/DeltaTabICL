@@ -20,6 +20,7 @@ from sklearn.preprocessing import LabelEncoder
 from tabicl._sklearn.preprocessing import EnsembleGenerator, TransformToNumerical
 
 from .model_wrapper import MissTabICL
+from .semantic import FrozenTextEncoder, extract_table_semantics
 
 
 def _extract_missing_mask(X) -> np.ndarray:
@@ -36,17 +37,18 @@ def _extract_missing_mask(X) -> np.ndarray:
     return ~np.isfinite(arr)
 
 
-def _reorder_mask_like_tfm(X, raw_mask: np.ndarray, tfm: TransformToNumerical) -> Tuple[np.ndarray, np.ndarray]:
-    """Align raw missing mask & track which output columns are numeric vs categorical."""
+def _reorder_mask_like_tfm(X, raw_mask: np.ndarray, tfm: TransformToNumerical) -> Tuple[np.ndarray, np.ndarray, list[int]]:
+    """Align raw missing mask & track which output columns are numeric vs categorical + column order."""
     if not isinstance(X, pd.DataFrame) or not hasattr(tfm.tfm_, "transformers_"):
-        return raw_mask, np.ones(raw_mask.shape[1], dtype=bool)
+        n_c = raw_mask.shape[1]
+        return raw_mask, np.ones(n_c, dtype=bool), list(range(n_c))
     col_order = []
     is_num = []
     for name, trans, pos in tfm.tfm_.transformers_:
         if trans != "drop":
             col_order.extend(list(pos))
             is_num.extend([name == "continuous"] * len(pos))
-    return raw_mask[:, col_order], np.asarray(is_num, dtype=bool)
+    return raw_mask[:, col_order], np.asarray(is_num, dtype=bool), col_order
 
 
 class MissTabICLInferencer:
@@ -60,6 +62,7 @@ class MissTabICLInferencer:
         norm_methods: Optional[list[str]] = None,
         softmax_temperature: float = 0.9,
         self_impute_alpha: float = 0.0,
+        text_encoder: Optional[FrozenTextEncoder] = None,
         device: str = "cuda",
         use_amp: bool = False,
         seed: int = 42,
@@ -70,6 +73,7 @@ class MissTabICLInferencer:
         self.norm_methods = norm_methods or ["none", "power"]
         self.softmax_temperature = softmax_temperature
         self.self_impute_alpha = self_impute_alpha
+        self.text_encoder = text_encoder
         self.device = device
         self.use_amp = use_amp and ("cuda" in device)
         self.seed = seed
@@ -83,8 +87,19 @@ class MissTabICLInferencer:
         X_tr_num = x_enc.fit_transform(X_train)
         X_te_num = x_enc.transform(X_test)
 
-        m_tr, is_num = _reorder_mask_like_tfm(X_train, raw_m_tr, x_enc)
-        m_te, _ = _reorder_mask_like_tfm(X_test, raw_m_te, x_enc)
+        m_tr, is_num, col_order = _reorder_mask_like_tfm(X_train, raw_m_tr, x_enc)
+        m_te, _, _ = _reorder_mask_like_tfm(X_test, raw_m_te, x_enc)
+
+        # Optional Phase B: extract & align dual-channel semantic embeddings
+        sem_col_full = sem_cell_full = sem_mask_full = None
+        if self.model.cfg.use_semantic and self.text_encoder is not None:
+            df_tr = X_train if isinstance(X_train, pd.DataFrame) else pd.DataFrame(X_train)
+            df_te = X_test if isinstance(X_test, pd.DataFrame) else pd.DataFrame(X_test, columns=df_tr.columns)
+            df_all = pd.concat([df_tr, df_te], axis=0, ignore_index=True)
+            c_emb, cell_emb, cell_m = extract_table_semantics(df_all, self.text_encoder)
+            sem_col_full = c_emb[col_order]
+            sem_cell_full = cell_emb[:, col_order, :]
+            sem_mask_full = cell_m[:, col_order]
 
         is_clf = self.task == "clf"
         if is_clf:
@@ -113,6 +128,12 @@ class MissTabICLInferencer:
         keep_mask = np.asarray(ens.unique_filter_.features_to_keep_, dtype=bool)
         m_full = np.concatenate([m_tr[:, keep_mask], m_te[:, keep_mask]], axis=0)
         is_num_kept = is_num[keep_mask]
+        if sem_col_full is not None:
+            sem_col_kept = sem_col_full[keep_mask]
+            sem_cell_kept = sem_cell_full[:, keep_mask, :]
+            sem_mask_kept = sem_mask_full[:, keep_mask]
+        else:
+            sem_col_kept = sem_cell_kept = sem_mask_kept = None
 
         variants = []
         for norm_method, (X_ens, y_ens) in data.items():
@@ -125,7 +146,12 @@ class MissTabICLInferencer:
                 # Only restore NaN (for context-only nanmean) on NUMERIC columns;
                 # CATEGORICAL columns preserve their out-of-range `-1` ordinal code while STILL passing Mv!
                 Xv[Mv & num_v[None, :]] = np.nan
-                variants.append((Xv, Mv, y_ens[idx], y_pat, norm_method))
+                sem_v = (
+                    (sem_col_kept[f_shuf], sem_cell_kept[:, f_shuf, :], sem_mask_kept[:, f_shuf])
+                    if sem_col_kept is not None
+                    else None
+                )
+                variants.append((Xv, Mv, y_ens[idx], y_pat, norm_method, sem_v))
 
         return variants, y_enc, (y_mean, y_std), len(y_tr_num)
 
@@ -138,15 +164,22 @@ class MissTabICLInferencer:
         logits_sum = np.zeros((n_test, n_classes), dtype=np.float64)
 
         amp_ctx = torch.amp.autocast("cuda", dtype=torch.bfloat16) if self.use_amp else torch.no_grad()
-        for Xv, Mv, yv, y_pat, _ in variants:
+        for Xv, Mv, yv, y_pat, _, sem_v in variants:
             Xt = torch.from_numpy(Xv).unsqueeze(0).to(self.device)
             Mt = torch.from_numpy(Mv).unsqueeze(0).to(self.device)
             yt = torch.from_numpy(np.asarray(yv, dtype=np.float32)).unsqueeze(0).to(self.device)
+            sem_kw = {}
+            if sem_v is not None:
+                sem_kw = {
+                    "col_sem": torch.from_numpy(sem_v[0]).unsqueeze(0).to(self.device),
+                    "cell_sem": torch.from_numpy(sem_v[1]).unsqueeze(0).to(self.device),
+                    "cell_sem_mask": torch.from_numpy(sem_v[2]).unsqueeze(0).to(self.device),
+                }
             with amp_ctx:
-                if self.self_impute_alpha > 0.0:
+                if self.self_impute_alpha > 0.0 and not sem_kw:
                     out = self.model.predict_with_self_impute(Xt, yt, missing_mask=Mt, alpha=self.self_impute_alpha)
                 else:
-                    out = self.model(Xt, yt, missing_mask=Mt)
+                    out = self.model(Xt, yt, missing_mask=Mt, **sem_kw)
                 logits = out[0, :, :n_classes].float().cpu().numpy()
             # Undo class shuffle (y_shuffled = y_pat[y], so original class c lives at slot y_pat[c])
             logits_sum += logits[:, y_pat]
@@ -161,15 +194,22 @@ class MissTabICLInferencer:
         variants, _, (y_mean, y_std), _ = self._prepare_variants(X_train, y_train, X_test)
         preds = []
         amp_ctx = torch.amp.autocast("cuda", dtype=torch.bfloat16) if self.use_amp else torch.no_grad()
-        for Xv, Mv, yv, _, _ in variants:
+        for Xv, Mv, yv, _, _, sem_v in variants:
             Xt = torch.from_numpy(Xv).unsqueeze(0).to(self.device)
             Mt = torch.from_numpy(Mv).unsqueeze(0).to(self.device)
             yt = torch.from_numpy(np.asarray(yv, dtype=np.float32)).unsqueeze(0).to(self.device)
+            sem_kw = {}
+            if sem_v is not None:
+                sem_kw = {
+                    "col_sem": torch.from_numpy(sem_v[0]).unsqueeze(0).to(self.device),
+                    "cell_sem": torch.from_numpy(sem_v[1]).unsqueeze(0).to(self.device),
+                    "cell_sem_mask": torch.from_numpy(sem_v[2]).unsqueeze(0).to(self.device),
+                }
             with amp_ctx:
-                if self.self_impute_alpha > 0.0:
+                if self.self_impute_alpha > 0.0 and not sem_kw:
                     q_pred = self.model.predict_with_self_impute(Xt, yt, missing_mask=Mt, alpha=self.self_impute_alpha)[0].float()
                 else:
-                    q_pred = self.model(Xt, yt, missing_mask=Mt)[0].float()  # (n_test, num_quantiles)
+                    q_pred = self.model(Xt, yt, missing_mask=Mt, **sem_kw)[0].float()  # (n_test, num_quantiles)
                 # Point estimate = mean across predicted quantiles (matches TabICLv2 quantile mean)
                 p = q_pred.mean(dim=-1).cpu().numpy()
             preds.append(p * y_std + y_mean)

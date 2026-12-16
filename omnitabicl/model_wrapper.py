@@ -28,6 +28,8 @@ from torch.utils.checkpoint import checkpoint
 from tabicl._model.tabicl import TabICL
 from tabicl._model.layers import MultiheadAttentionBlock
 
+from omnitabicl.semantic import SemanticAdapter, group_semantic_tensors
+
 
 # ---------------------------------------------------------------------------
 # Configuration
@@ -45,6 +47,13 @@ class MissTabICLConfig:
     use_ccmm: bool = True           # Block 3 (LimiX-2): CCMM masked feature reconstruction head
     use_fourier: bool = False       # Block 4 (TabFM): Residual Fourier cell embedding
     num_freqs: int = 16             # Fourier frequencies per feature slot
+    use_semantic: bool = False      # Phase B: Dual-channel zero-init SemanticAdapter (col names + text cells)
+    sem_dim: int = 384              # Frozen text encoder hidden dim (e.g. 384 for MiniLM / bge-small)
+    sem_bottleneck: int = 128       # Bottleneck dim inside SemanticAdapter
+    sem_dropout: float = 0.1        # Dropout inside SemanticAdapter
+    sem_adaptive_gate: bool = False # Context-size adaptive semantic gate conditioned on log2(train_size)
+    sem_model_name: str = "sentence-transformers/all-MiniLM-L6-v2"
+    sem_mode: str = "both"          # "both" | "col_only" | "cell_only"
     unfreeze_backbone: bool = False # If True, unfreeze full 28M backbone instead of LoRA-only
     recompute: bool = True          # Gradient checkpointing (saves VRAM on 8GB GPU)
 
@@ -306,6 +315,19 @@ class MissTabICL(nn.Module):
         else:
             self.fourier_embed = None
 
+        # Phase B: Dual-channel zero-init Semantic Adapter (column names + text cells)
+        if cfg.use_semantic:
+            self.semantic_adapter = SemanticAdapter(
+                sem_dim=cfg.sem_dim,
+                embed_dim=embed_dim,
+                group_size=group_size,
+                bottleneck=cfg.sem_bottleneck,
+                dropout=cfg.sem_dropout,
+                adaptive_gate=cfg.sem_adaptive_gate,
+            )
+        else:
+            self.semantic_adapter = None
+
         # Block 2 (Ours): 3-level Hierarchical Missingness-Aware Attention
         if cfg.use_hier_attn:
             self.hier_bias = HierMissingBias(
@@ -364,9 +386,16 @@ class MissTabICL(nn.Module):
         return X_imp, missing
 
     def _run_col_embedder(
-        self, X_imp: Tensor, missing: Tensor, y_train: Tensor, train_size: int
+        self,
+        X_imp: Tensor,
+        missing: Tensor,
+        y_train: Tensor,
+        train_size: int,
+        col_sem: Optional[Tensor] = None,
+        cell_sem: Optional[Tensor] = None,
+        cell_sem_mask: Optional[Tensor] = None,
     ) -> Tuple[Tensor, Tensor]:
-        """Run ColEmbedding with optional NaN-aware, Fourier, and TF_col missingness bias.
+        """Run ColEmbedding with optional NaN-aware, Fourier, SemanticAdapter, and TF_col missingness bias.
 
         Returns
         -------
@@ -385,6 +414,22 @@ class MissTabICL(nn.Module):
             src = src + self.nan_lin(m_feat.to(src.dtype))
         if self.fourier_embed is not None:
             src = src + self.fourier_embed(features, m_feat)
+        if self.semantic_adapter is not None and (col_sem is not None or cell_sem is not None):
+            col_grp, cell_grp, cell_mask_grp = group_semantic_tensors(
+                col_sem if col_sem is not None else torch.zeros((X_imp.shape[0], X_imp.shape[2], self.semantic_adapter.sem_dim), device=X_imp.device, dtype=src.dtype),
+                cell_sem,
+                cell_sem_mask,
+                ce.feature_grouping,
+                self.base.col_feature_group,
+                self.group_size,
+            )
+            src = src + self.semantic_adapter(
+                col_grp if (col_sem is not None and self.cfg.sem_mode != "cell_only") else None,
+                cell_grp if (self.cfg.sem_mode != "col_only") else None,
+                cell_mask_grp if (self.cfg.sem_mode != "col_only") else None,
+                train_size=train_size,
+                dtype=src.dtype,
+            )
 
         # Target-aware embedding (train rows only)
         if ce.target_aware:
@@ -552,6 +597,9 @@ class MissTabICL(nn.Module):
         y_train: Tensor,
         *,
         missing_mask: Optional[Tensor] = None,
+        col_sem: Optional[Tensor] = None,
+        cell_sem: Optional[Tensor] = None,
+        cell_sem_mask: Optional[Tensor] = None,
         return_ccmm: bool = False,
     ) -> Union[Tensor, Tuple[Tensor, Optional[Tensor], Tensor]]:
         """Forward pass for training or inference.
@@ -574,7 +622,15 @@ class MissTabICL(nn.Module):
         X_imp, nan_mask = self.context_impute(X, train_size)
         missing = (nan_mask | missing_mask.bool()) if missing_mask is not None else nan_mask
 
-        col_emb, m_grp = self._run_col_embedder(X_imp, missing, y_train, train_size)
+        col_emb, m_grp = self._run_col_embedder(
+            X_imp,
+            missing,
+            y_train,
+            train_size,
+            col_sem=col_sem,
+            cell_sem=cell_sem,
+            cell_sem_mask=cell_sem_mask,
+        )
         want_ccmm = return_ccmm and (self.ccmm_head is not None)
         row_repr, cell_tokens = self._run_row_interactor(col_emb, m_grp, return_cell_tokens=want_ccmm)
         pred = self._run_icl_predictor(row_repr, missing, y_train, train_size)
@@ -586,7 +642,16 @@ class MissTabICL(nn.Module):
         return pred, ccmm_pred, m_grp
 
     @torch.no_grad()
-    def impute(self, X: Tensor, y_train: Tensor, *, missing_mask: Optional[Tensor] = None) -> Tensor:
+    def impute(
+        self,
+        X: Tensor,
+        y_train: Tensor,
+        *,
+        missing_mask: Optional[Tensor] = None,
+        col_sem: Optional[Tensor] = None,
+        cell_sem: Optional[Tensor] = None,
+        cell_sem_mask: Optional[Tensor] = None,
+    ) -> Tensor:
         """Zero-shot missing value imputation via CCMM head (3-way group averaged back to (B, T, H))."""
         if self.ccmm_head is None:
             raise RuntimeError("CCMM head is disabled; enable `use_ccmm=True` to call impute().")
@@ -594,7 +659,15 @@ class MissTabICL(nn.Module):
         train_size = y_train.shape[1]
         X_imp, nan_mask = self.context_impute(X, train_size)
         missing = (nan_mask | missing_mask.bool()) if missing_mask is not None else nan_mask
-        col_emb, m_grp = self._run_col_embedder(X_imp, missing, y_train, train_size)
+        col_emb, m_grp = self._run_col_embedder(
+            X_imp,
+            missing,
+            y_train,
+            train_size,
+            col_sem=col_sem,
+            cell_sem=cell_sem,
+            cell_sem_mask=cell_sem_mask,
+        )
         _, cell_tokens = self._run_row_interactor(col_emb, m_grp, return_cell_tokens=True)
         pred_grp = self.ccmm_head(cell_tokens)  # (B, T, G, group_size)
 

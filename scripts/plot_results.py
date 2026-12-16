@@ -218,7 +218,7 @@ def plot_training_curves():
     runs = []
     for run_dir in sorted(runs_dir.iterdir()):
         hp = run_dir / "history.json"
-        if hp.exists() and not run_dir.name.startswith("smoke_"):
+        if hp.exists() and not run_dir.name.startswith(("smoke_", "sem_")):
             runs.append((run_dir.name, json.loads(hp.read_text(encoding="utf-8"))))
     if not runs:
         return None
@@ -240,6 +240,50 @@ def plot_training_curves():
     ax2.legend(frameon=False, fontsize=8.5)
     fig.tight_layout()
     out = FIG_DIR / "fig4_training_curves.png"
+    fig.savefig(out, bbox_inches="tight")
+    plt.close(fig)
+    return out
+
+
+def plot_semantic_ablation():
+    """Plot Phase B held-out zero-shot semantic & few-shot ablation across 8 unseen TabArena datasets."""
+    p = RES_DIR / "eval_semantic_full_ablation.json"
+    if not p.exists():
+        return None
+    data = json.loads(p.read_text(encoding="utf-8"))
+    regimes = ["fewshot_16", "fewshot_32", "fewshot_64", "fewshot_64_mcar30", "fullshot_5fold"]
+    pretty = ["Few-Shot 16\n(Cold Start)", "Few-Shot 32\n(Cold Start)", "Few-Shot 64", "FS-64 +\nMCAR 30%", "Full-Shot\n(800 rows)"]
+    order = [
+        ("Official TabICLv2 (B0)", "#4C72B0"),
+        ("Phase A: m3_clf (5k)", "#999999"),
+        ("S1: MiniLM Col-Only", "#55A868"),
+        ("S2: MiniLM Cell-Only", "#C44E52"),
+        ("S3: MiniLM + AdaptGate", "#DD8452"),
+        ("S4: BGE-small + AdaptGate", "#8172B3"),
+    ]
+    series = [(lbl, col, [data[lbl][r]["mean_auc"] for r in regimes]) for lbl, col in order if lbl in data]
+    if len(series) < 2:
+        return None
+
+    x = np.arange(len(regimes))
+    n = len(series)
+    width = min(0.80 / n, 0.16)
+    fig, ax = plt.subplots(figsize=(10.6, 4.7))
+    for i, (lbl, col, vals) in enumerate(series):
+        off = (i - (n - 1) / 2.0) * width
+        bars = ax.bar(x + off, vals, width=width * 0.90, label=lbl, color=col, edgecolor="white", linewidth=0.5)
+        for b in bars:
+            h = b.get_height()
+            ax.text(b.get_x() + b.get_width() / 2, h + 0.004, f"{h:.3f}", ha="center", va="bottom", fontsize=7.0, rotation=90)
+
+    ax.set_xticks(x)
+    ax.set_xticklabels(pretty)
+    ax.set_ylabel("ROC-AUC (higher is better)")
+    ax.set_title("Phase B: Held-Out Zero-Shot Semantic & Few-Shot Ablation (8 Unseen TabArena Datasets)")
+    ax.set_ylim(0.58, 0.89)
+    ax.legend(frameon=False, ncol=3, loc="upper center", bbox_to_anchor=(0.5, -0.16))
+    fig.tight_layout()
+    out = FIG_DIR / "fig5_semantic_ablation.png"
     fig.savefig(out, bbox_inches="tight")
     plt.close(fig)
     return out
@@ -279,6 +323,10 @@ def main():
     p4 = plot_training_curves()
     if p4:
         saved.append(p4)
+
+    p5 = plot_semantic_ablation()
+    if p5:
+        saved.append(p5)
 
     print(f"[plot] Generated {len(saved)} figures in {FIG_DIR}:")
     for p in saved:
