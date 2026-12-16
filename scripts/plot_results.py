@@ -257,6 +257,7 @@ def plot_semantic_ablation():
         ("Official TabICLv2 (B0)", "#4C72B0"),
         ("Phase A: m3_clf (5k)", "#999999"),
         ("S1: MiniLM Col-Only", "#55A868"),
+        ("S5: MiniLM Col + AdaptGate", "#2E8B57"),
         ("S2: MiniLM Cell-Only", "#C44E52"),
         ("S3: MiniLM + AdaptGate", "#DD8452"),
         ("S4: BGE-small + AdaptGate", "#8172B3"),
