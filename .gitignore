@@ -21,6 +21,7 @@ Thumbs.db
 results/data_cache/
 results/prior_cache/
 results/benchmark_cache/*.pkl
+results/benchmark_cache/*.pt
 results/runs/smoke_*/
 results/runs/**/*.pt
 results/runs/**/*.ckpt

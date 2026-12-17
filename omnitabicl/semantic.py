@@ -271,12 +271,14 @@ class SemanticAdapter(nn.Module):
         bottleneck: int = 128,
         dropout: float = 0.1,
         adaptive_gate: bool = False,
+        decay_n0: float = 0.0,
     ):
         super().__init__()
         self.sem_dim = sem_dim
         self.embed_dim = embed_dim
         self.group_size = group_size
         self.adaptive_gate = adaptive_gate
+        self.decay_n0 = float(decay_n0)
 
         self.col_in = nn.Sequential(
             nn.Linear(sem_dim, bottleneck),
@@ -310,13 +312,23 @@ class SemanticAdapter(nn.Module):
             self.ctx_gate = None
 
     def get_context_gates(self, train_size: int, device: torch.device, dtype: torch.dtype) -> Tuple[Tensor, Tensor]:
-        """Compute (g_col, g_cell) in (0, 2) conditioned on context size `train_size`."""
-        if self.ctx_gate is None:
-            one = torch.ones((), device=device, dtype=dtype)
-            return one, one
+        """Compute (g_col, g_cell) conditioned on context size `train_size`.
+
+        When `decay_n0 > 0`, applies a smooth Bayesian prior-decay envelope
+        `w(N) = 1 / (1 + (N / N0)^2)` so semantic priors dominate in few-shot regimes
+        and smoothly vanish in full-shot regimes (preventing large-N degradation).
+        """
         ts = max(1.0, float(train_size))
+        if self.decay_n0 > 0.0:
+            env = 1.0 / (1.0 + (ts / self.decay_n0) ** 2)
+        else:
+            env = 1.0
+
+        if self.ctx_gate is None:
+            g = torch.tensor(env, device=device, dtype=dtype)
+            return g, g
         feat = torch.tensor([math.log2(ts) / 10.0, 1.0 / math.sqrt(ts)], device=device, dtype=dtype)
-        gates = 2.0 * torch.sigmoid(self.ctx_gate(feat))
+        gates = 2.0 * torch.sigmoid(self.ctx_gate(feat)) * env
         return gates[0], gates[1]
 
     def forward(

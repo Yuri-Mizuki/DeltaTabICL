@@ -22,6 +22,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import torch
+from scipy.stats import wilcoxon
 from sklearn.metrics import roc_auc_score
 from sklearn.model_selection import StratifiedKFold
 from sklearn.preprocessing import LabelEncoder
@@ -123,15 +124,23 @@ def eval_model_on_heldout(
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ckpts", nargs="*", default=[], help="List of label=path pairs (or 'official')")
+    ap.add_argument("--suite_path", default=None, help="Optional extended semantic suite pickle ({train, heldout})")
     ap.add_argument("--repeats", type=int, default=5)
     ap.add_argument("--n_estimators", type=int, default=4)
     ap.add_argument("--device", default="cuda")
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
 
-    man = json.loads((REPO_ROOT / "results" / "benchmark_cache" / "suite_manifest.json").read_text(encoding="utf-8"))
-    all_items = load_pickle_compat(resolve_repo_path(man["clf_path"]))
-    heldout = [it for it in all_items if it.name in HELD_OUT_SEMANTIC_TEST]
+    orig_ho_names = set(HELD_OUT_SEMANTIC_TEST)
+    if args.suite_path:
+        suite_obj = load_pickle_compat(Path(args.suite_path))
+        heldout = suite_obj["heldout"]
+        if "orig_heldout_names" in suite_obj:
+            orig_ho_names = set(suite_obj["orig_heldout_names"])
+    else:
+        man = json.loads((REPO_ROOT / "results" / "benchmark_cache" / "suite_manifest.json").read_text(encoding="utf-8"))
+        all_items = load_pickle_compat(resolve_repo_path(man["clf_path"]))
+        heldout = [it for it in all_items if it.name in HELD_OUT_SEMANTIC_TEST]
     print(f"[eval_semantic] Evaluating on {len(heldout)} strictly held-out semantic datasets ({args.repeats} repeats each)")
 
     encoders: dict[str, FrozenTextEncoder] = {}
@@ -155,13 +164,18 @@ def main():
             model, _ = MissTabICL.load_delta(path, device=args.device)
 
         enc_used = get_encoder(model.cfg.sem_model_name) if model.cfg.use_semantic else None
-        print(f"\n=== {label} (sem={model.cfg.use_semantic}, mode={model.cfg.sem_mode}, gate={model.cfg.sem_adaptive_gate}, enc={model.cfg.sem_model_name if model.cfg.use_semantic else 'none'}) ===", flush=True)
-        if model.semantic_adapter is not None and model.semantic_adapter.adaptive_gate:
+        print(
+            f"\n=== {label} (sem={model.cfg.use_semantic}, mode={model.cfg.sem_mode}, "
+            f"gate={model.cfg.sem_adaptive_gate}, decay_n0={model.cfg.sem_decay_n0}, "
+            f"enc={model.cfg.sem_model_name if model.cfg.use_semantic else 'none'}) ===",
+            flush=True,
+        )
+        if model.semantic_adapter is not None and (model.semantic_adapter.adaptive_gate or model.semantic_adapter.decay_n0 > 0):
             gates_str = ", ".join(
-                f"N={n}:({model.semantic_adapter.get_context_gates(n, torch.device(args.device), torch.float32)[0].item():.2f},{model.semantic_adapter.get_context_gates(n, torch.device(args.device), torch.float32)[1].item():.2f})"
+                f"N={n}:({model.semantic_adapter.get_context_gates(n, torch.device(args.device), torch.float32)[0].item():.3f},{model.semantic_adapter.get_context_gates(n, torch.device(args.device), torch.float32)[1].item():.3f})"
                 for n in [16, 32, 64, 256, 800]
             )
-            print(f"  [Adaptive Gate (g_col, g_cell)] {gates_str}", flush=True)
+            print(f"  [Effective Gate (g_col, g_cell)] {gates_str}", flush=True)
         inf = MissTabICLInferencer(
             model,
             n_estimators=args.n_estimators,
@@ -175,29 +189,63 @@ def main():
     for enc in encoders.values():
         enc.save_cache()
 
-    # Print clean Markdown comparison table
+    # Print clean Markdown comparison tables (with Wilcoxon paired p-value & W/T/L)
     regimes = ["fewshot_16", "fewshot_32", "fewshot_64", "fewshot_64_mcar30", "fullshot_5fold"]
-    print("\n### Phase B: Held-Out Zero-Shot Semantic Benchmark (8 Unseen TabArena Datasets, ROC-AUC ↑)\n")
-    print("| Model | Few-Shot 16 | Few-Shot 32 | Few-Shot 64 | FS-64 + MCAR 30% | Full-Shot (800) | Avg Δ vs B0 |")
-    print("|---|---:|---:|---:|---:|---:|---:|")
     b0 = all_res.get("Official TabICLv2 (B0)")
-    for label, res in all_res.items():
-        cells = []
-        deltas = []
-        for r in regimes:
-            v = res[r]["mean_auc"]
-            if b0 and label != "Official TabICLv2 (B0)":
-                d = v - b0[r]["mean_auc"]
-                deltas.append(d)
-                cells.append(f"{v:.4f} ({d:+.4f})")
-            else:
-                cells.append(f"{v:.4f}")
-        avg_d = f"{float(np.mean(deltas)):+.4f}" if deltas else "—"
-        print(f"| {label} | " + " | ".join(cells) + f" | {avg_d} |")
+
+    def _paired_stats(per_m: list[dict], per_b: list[dict], subset: set[str] | None = None):
+        dm = {p["name"]: p["auc"] for p in per_m if subset is None or p["name"] in subset}
+        db = {p["name"]: p["auc"] for p in per_b if subset is None or p["name"] in subset}
+        common = sorted(set(dm) & set(db))
+        diffs = np.array([dm[k] - db[k] for k in common], dtype=np.float64)
+        mean_m = float(np.mean([dm[k] for k in common]))
+        mean_d = float(np.mean(diffs))
+        wins = int(np.sum(diffs > 1e-4))
+        losses = int(np.sum(diffs < -1e-4))
+        ties = len(common) - wins - losses
+        if len(common) < 6 or np.allclose(diffs, 0.0):
+            p_str = "—"
+        else:
+            try:
+                _, p = wilcoxon(diffs, zero_method="wilcox")
+                p_str = f"{p:.4f}" if p >= 0.0001 else "<.0001"
+            except Exception:
+                p_str = "—"
+        return mean_m, mean_d, p_str, f"{wins}/{ties}/{losses}"
+
+    def _render_table(title: str, subset: set[str] | None = None) -> str:
+        lines = [
+            f"### {title}\n",
+            "| Model | Few-Shot 16 | Few-Shot 32 | Few-Shot 64 | FS-64 + MCAR 30% | Full-Shot (800) | Avg Few-Shot Δ vs B0 |",
+            "|---|---:|---:|---:|---:|---:|---:|",
+        ]
+        for label, res in all_res.items():
+            cells = []
+            fs_deltas = []
+            for r in regimes:
+                if b0 and label != "Official TabICLv2 (B0)":
+                    v, d, p_str, wtl = _paired_stats(res[r]["per_dataset"], b0[r]["per_dataset"], subset)
+                    if r != "fullshot_5fold":
+                        fs_deltas.append(d)
+                    cells.append(f"{v:.4f} ({d:+.4f}, p={p_str}, {wtl})")
+                else:
+                    vals = [p["auc"] for p in res[r]["per_dataset"] if subset is None or p["name"] in subset]
+                    cells.append(f"{float(np.mean(vals)):.4f}")
+            avg_d = f"{float(np.mean(fs_deltas)):+.4f}" if fs_deltas else "—"
+            lines.append(f"| {label} | " + " | ".join(cells) + f" | {avg_d} |")
+        return "\n".join(lines)
+
+    md_parts = [_render_table(f"Phase B: Held-Out Zero-Shot Semantic Benchmark ({len(heldout)} Unseen Datasets, ROC-AUC ↑)")]
+    if len(heldout) > len(orig_ho_names):
+        md_parts.append("\n" + _render_table("Original 8 Held-Out TabArena Subset (ROC-AUC ↑)", subset=orig_ho_names))
+    md_text = "\n".join(md_parts)
+    print("\n" + md_text)
 
     out_path = Path(args.out) if args.out else (REPO_ROOT / "results" / "eval_semantic_heldout.json")
     out_path.write_text(json.dumps(all_res, indent=2, ensure_ascii=False), encoding="utf-8")
-    print(f"\nSaved -> {out_path}")
+    md_path = out_path.with_suffix(".md")
+    md_path.write_text(md_text + "\n", encoding="utf-8")
+    print(f"\nSaved -> {out_path} & {md_path}")
 
 
 if __name__ == "__main__":

@@ -52,6 +52,7 @@ class MissTabICLConfig:
     sem_bottleneck: int = 128       # Bottleneck dim inside SemanticAdapter
     sem_dropout: float = 0.1        # Dropout inside SemanticAdapter
     sem_adaptive_gate: bool = False # Context-size adaptive semantic gate conditioned on log2(train_size)
+    sem_decay_n0: float = 0.0       # Optional smooth prior decay envelope 1/(1+(N/N0)^2); 0=disabled
     sem_model_name: str = "sentence-transformers/all-MiniLM-L6-v2"
     sem_mode: str = "both"          # "both" | "col_only" | "cell_only"
     unfreeze_backbone: bool = False # If True, unfreeze full 28M backbone instead of LoRA-only
@@ -324,6 +325,7 @@ class MissTabICL(nn.Module):
                 bottleneck=cfg.sem_bottleneck,
                 dropout=cfg.sem_dropout,
                 adaptive_gate=cfg.sem_adaptive_gate,
+                decay_n0=cfg.sem_decay_n0,
             )
         else:
             self.semantic_adapter = None

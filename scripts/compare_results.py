@@ -88,6 +88,8 @@ def main():
             for m_key, label in [
                 ("tabicl_na_ind", "TabICLv2 + 0/1 Cols (B1)"),
                 ("xgboost", "XGBoost Native NaN (B1)"),
+                ("lightgbm", "LightGBM Native NaN (B2)"),
+                ("catboost", "CatBoost Native NaN (B3)"),
             ]:
                 if m_key not in pf:
                     continue

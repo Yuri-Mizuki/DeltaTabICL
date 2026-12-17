@@ -136,7 +136,9 @@ def sample_episode(
     classes = np.unique(y)
     n_cls = len(classes)
 
-    n_tr = int(rng.randint(min_train, min(max_train, N // 2) + 1))
+    hi_tr = min(max_train, max(16, N - 64))
+    lo_tr = min(min_train, hi_tr)
+    n_tr = lo_tr if lo_tr >= hi_tr else int(rng.randint(lo_tr, hi_tr + 1))
     n_te = min(n_test, N - n_tr)
 
     # Guarantee at least 2 examples per class in train context when possible
@@ -208,9 +210,11 @@ def main():
     ap.add_argument("--sem_bottleneck", type=int, default=128)
     ap.add_argument("--sem_dropout", type=float, default=0.2)
     ap.add_argument("--adaptive_gate", action="store_true", help="Enable Context-Size Adaptive Semantic Gate")
+    ap.add_argument("--sem_decay_n0", type=float, default=0.0, help="Smooth prior-decay scale N0 for 1/(1+(N/N0)^2); 0=off")
+    ap.add_argument("--suite_path", default=None, help="Optional extended semantic suite pickle ({train, heldout})")
     ap.add_argument("--encoder_name", default="sentence-transformers/all-MiniLM-L6-v2", help="Frozen HF text encoder")
     ap.add_argument("--sem_mode", choices=["both", "col_only", "cell_only"], default="both", help="Channel ablation mode")
-    ap.add_argument("--max_train", type=int, default=256, help="Max few-shot train rows per episode (larger helps adaptive gate)")
+    ap.add_argument("--max_train", type=int, default=512, help="Max train rows per episode for log-uniform sampling")
     ap.add_argument("--miss_prob", type=float, default=0.35, help="Prob of extra Kumo missingness during semantic episodes")
     ap.add_argument("--log_every", type=int, default=50)
     ap.add_argument("--save_every", type=int, default=200)
@@ -222,10 +226,18 @@ def main():
     run_dir = REPO_ROOT / "results" / "runs" / args.name
     run_dir.mkdir(parents=True, exist_ok=True)
 
-    # Load 25-dataset TabArena cache and take strictly disjoint 16-dataset Meta-Train pool
-    man = json.loads((REPO_ROOT / "results" / "benchmark_cache" / "suite_manifest.json").read_text(encoding="utf-8"))
-    all_items = load_pickle_compat(resolve_repo_path(man["clf_path"]))
-    train_names = {it.name for it in all_items if it.name not in HELD_OUT_SEMANTIC_TEST and it.name not in EXCLUDE_ANONYMOUS}
+    # Load Meta-Train pool (either extended semantic suite or default 16-dataset TabArena pool)
+    if args.suite_path:
+        suite_obj = load_pickle_compat(Path(args.suite_path))
+        train_items = suite_obj["train"]
+        train_names = {it.name for it in train_items}
+        n_heldout = len(suite_obj["heldout"])
+        all_items = train_items
+    else:
+        man = json.loads((REPO_ROOT / "results" / "benchmark_cache" / "suite_manifest.json").read_text(encoding="utf-8"))
+        all_items = load_pickle_compat(resolve_repo_path(man["clf_path"]))
+        train_names = {it.name for it in all_items if it.name not in HELD_OUT_SEMANTIC_TEST and it.name not in EXCLUDE_ANONYMOUS}
+        n_heldout = len(HELD_OUT_SEMANTIC_TEST)
 
     enc_tag = args.encoder_name.replace("/", "_").replace("-", "_")
     cache_path = REPO_ROOT / "results" / "benchmark_cache" / f"text_cache_{enc_tag}.pt"
@@ -234,7 +246,7 @@ def main():
     pool = prepare_semantic_pool(all_items, encoder, include_names=train_names)
     encoder.save_cache()
     print(f"[sem_train] Prepared {len(pool)} disjoint Meta-Train datasets in {time.time() - t0:.1f}s "
-          f"(held-out test={len(HELD_OUT_SEMANTIC_TEST)} datasets strictly untouched!)")
+          f"(held-out test={n_heldout} datasets strictly untouched!)")
 
     # Build model (optionally initializing Phase A weights from --init_delta)
     if args.init_delta:
@@ -246,6 +258,7 @@ def main():
             "sem_bottleneck": args.sem_bottleneck,
             "sem_dropout": args.sem_dropout,
             "sem_adaptive_gate": args.adaptive_gate,
+            "sem_decay_n0": args.sem_decay_n0,
             "sem_model_name": args.encoder_name,
             "sem_mode": args.sem_mode,
             "recompute": True,
@@ -268,6 +281,7 @@ def main():
             sem_bottleneck=args.sem_bottleneck,
             sem_dropout=args.sem_dropout,
             sem_adaptive_gate=args.adaptive_gate,
+            sem_decay_n0=args.sem_decay_n0,
             sem_model_name=args.encoder_name,
             sem_mode=args.sem_mode,
             recompute=True,
@@ -311,9 +325,9 @@ def main():
 
         for _ in range(args.accum_steps):
             ds = pool[int(rng.randint(0, len(pool)))]
-            # Sample train_size log-uniformly in [16, max_train] so adaptive gate sees both cold-start & large-context!
-            if args.adaptive_gate:
-                hi_tr = min(args.max_train, ds["X"].shape[0] // 2)
+            # Sample train_size log-uniformly in [16, max_train] so gate/decay sees both cold-start & large-context!
+            if args.adaptive_gate or args.sem_decay_n0 > 0.0:
+                hi_tr = min(args.max_train, max(32, ds["X"].shape[0] - 128))
                 n_tr_log = int(round(2.0 ** rng.uniform(math.log2(16), math.log2(max(32, hi_tr)))))
                 X_ep, M_ep, y_tr, y_te, col_sem, cell_sem, cell_sem_mask = sample_episode(
                     ds, rng, min_train=n_tr_log, max_train=n_tr_log

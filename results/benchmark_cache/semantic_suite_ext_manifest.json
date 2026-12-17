@@ -1,0 +1,588 @@
+{
+  "n_train": 39,
+  "n_heldout": 18,
+  "n_heldout_orig": 8,
+  "n_heldout_new": 10,
+  "pkl_path": "results\\benchmark_cache\\semantic_suite_ext.pkl",
+  "datasets": [
+    {
+      "name": "task363613",
+      "ds_name": "Amazon_employee_access",
+      "split": "train_orig",
+      "rows": 1000,
+      "cols": 9,
+      "classes": 2,
+      "meaningful_ratio": 1.0
+    },
+    {
+      "name": "task363614",
+      "ds_name": "anneal",
+      "split": "train_orig",
+      "rows": 898,
+      "cols": 38,
+      "classes": 5,
+      "meaningful_ratio": 1.0
+    },
+    {
+      "name": "task363618",
+      "ds_name": "bank-marketing",
+      "split": "heldout_orig",
+      "rows": 1000,
+      "cols": 13,
+      "classes": 2,
+      "meaningful_ratio": 1.0
+    },
+    {
+      "name": "task363619",
+      "ds_name": "Bank_Customer_Churn",
+      "split": "train_orig",
+      "rows": 1000,
+      "cols": 10,
+      "classes": 2,
+      "meaningful_ratio": 1.0
+    },
+    {
+      "name": "task363621",
+      "ds_name": "blood-transfusion-service-center",
+      "split": "train_orig",
+      "rows": 748,
+      "cols": 4,
+      "classes": 2,
+      "meaningful_ratio": 1.0
+    },
+    {
+      "name": "task363623",
+      "ds_name": "churn",
+      "split": "train_orig",
+      "rows": 1000,
+      "cols": 19,
+      "classes": 2,
+      "meaningful_ratio": 1.0
+    },
+    {
+      "name": "task363626",
+      "ds_name": "credit-g",
+      "split": "heldout_orig",
+      "rows": 1000,
+      "cols": 20,
+      "classes": 2,
+      "meaningful_ratio": 1.0
+    },
+    {
+      "name": "task363627",
+      "ds_name": "credit_card_clients_default",
+      "split": "train_orig",
+      "rows": 1000,
+      "cols": 23,
+      "classes": 2,
+      "meaningful_ratio": 1.0
+    },
+    {
+      "name": "task363628",
+      "ds_name": "customer_satisfaction_in_airline",
+      "split": "heldout_orig",
+      "rows": 1000,
+      "cols": 21,
+      "classes": 2,
+      "meaningful_ratio": 1.0
+    },
+    {
+      "name": "task363629",
+      "ds_name": "diabetes",
+      "split": "train_orig",
+      "rows": 768,
+      "cols": 8,
+      "classes": 2,
+      "meaningful_ratio": 1.0
+    },
+    {
+      "name": "task363630",
+      "ds_name": "Diabetes130US",
+      "split": "train_orig",
+      "rows": 1000,
+      "cols": 47,
+      "classes": 2,
+      "meaningful_ratio": 1.0
+    },
+    {
+      "name": "task363632",
+      "ds_name": "E-CommereShippingData",
+      "split": "heldout_orig",
+      "rows": 1000,
+      "cols": 10,
+      "classes": 2,
+      "meaningful_ratio": 1.0
+    },
+    {
+      "name": "task363671",
+      "ds_name": "Fitness_Club",
+      "split": "train_orig",
+      "rows": 1000,
+      "cols": 6,
+      "classes": 2,
+      "meaningful_ratio": 1.0
+    },
+    {
+      "name": "task363673",
+      "ds_name": "GiveMeSomeCredit",
+      "split": "train_orig",
+      "rows": 1000,
+      "cols": 10,
+      "classes": 2,
+      "meaningful_ratio": 1.0
+    },
+    {
+      "name": "task363676",
+      "ds_name": "heloc",
+      "split": "train_orig",
+      "rows": 1000,
+      "cols": 23,
+      "classes": 2,
+      "meaningful_ratio": 1.0
+    },
+    {
+      "name": "task363679",
+      "ds_name": "HR_Analytics_Job_Change_of_Data_Scientists",
+      "split": "heldout_orig",
+      "rows": 1000,
+      "cols": 12,
+      "classes": 2,
+      "meaningful_ratio": 1.0
+    },
+    {
+      "name": "task363681",
+      "ds_name": "in_vehicle_coupon_recommendation",
+      "split": "heldout_orig",
+      "rows": 1000,
+      "cols": 24,
+      "classes": 2,
+      "meaningful_ratio": 1.0
+    },
+    {
+      "name": "task363682",
+      "ds_name": "Is-this-a-good-customer",
+      "split": "train_orig",
+      "rows": 1000,
+      "cols": 13,
+      "classes": 2,
+      "meaningful_ratio": 1.0
+    },
+    {
+      "name": "task363684",
+      "ds_name": "Marketing_Campaign",
+      "split": "heldout_orig",
+      "rows": 1000,
+      "cols": 25,
+      "classes": 2,
+      "meaningful_ratio": 1.0
+    },
+    {
+      "name": "task363685",
+      "ds_name": "maternal_health_risk",
+      "split": "heldout_orig",
+      "rows": 1000,
+      "cols": 6,
+      "classes": 3,
+      "meaningful_ratio": 1.0
+    },
+    {
+      "name": "task363691",
+      "ds_name": "online_shoppers_intention",
+      "split": "train_orig",
+      "rows": 1000,
+      "cols": 17,
+      "classes": 2,
+      "meaningful_ratio": 1.0
+    },
+    {
+      "name": "task363694",
+      "ds_name": "polish_companies_bankruptcy",
+      "split": "train_orig",
+      "rows": 1000,
+      "cols": 64,
+      "classes": 2,
+      "meaningful_ratio": 1.0
+    },
+    {
+      "name": "task363696",
+      "ds_name": "qsar-biodeg",
+      "split": "train_orig",
+      "rows": 1000,
+      "cols": 41,
+      "classes": 2,
+      "meaningful_ratio": 1.0
+    },
+    {
+      "name": "task363699",
+      "ds_name": "SDSS17",
+      "split": "train_orig",
+      "rows": 1000,
+      "cols": 11,
+      "classes": 3,
+      "meaningful_ratio": 1.0
+    },
+    {
+      "name": "oml_t363700",
+      "task_id": 363700,
+      "dataset_id": 46956,
+      "ds_name": "seismic-bumps",
+      "rows": 1000,
+      "cols": 15,
+      "classes": 2,
+      "meaningful_ratio": 1.0,
+      "split": "heldout_new"
+    },
+    {
+      "name": "oml_t363702",
+      "task_id": 363702,
+      "dataset_id": 46958,
+      "ds_name": "splice",
+      "rows": 1000,
+      "cols": 60,
+      "classes": 3,
+      "meaningful_ratio": 1.0,
+      "split": "train_new"
+    },
+    {
+      "name": "oml_t363704",
+      "task_id": 363704,
+      "dataset_id": 46960,
+      "ds_name": "students_dropout_and_academic_success",
+      "rows": 1000,
+      "cols": 36,
+      "classes": 3,
+      "meaningful_ratio": 1.0,
+      "split": "train_new"
+    },
+    {
+      "name": "oml_t363707",
+      "task_id": 363707,
+      "dataset_id": 46963,
+      "ds_name": "website_phishing",
+      "rows": 1000,
+      "cols": 9,
+      "classes": 3,
+      "meaningful_ratio": 1.0,
+      "split": "train_new"
+    },
+    {
+      "name": "oml_t363712",
+      "task_id": 363712,
+      "dataset_id": 46979,
+      "ds_name": "jm1",
+      "rows": 1000,
+      "cols": 21,
+      "classes": 2,
+      "meaningful_ratio": 1.0,
+      "split": "train_new"
+    },
+    {
+      "name": "oml_t3",
+      "task_id": 3,
+      "dataset_id": 3,
+      "ds_name": "kr-vs-kp",
+      "rows": 1000,
+      "cols": 36,
+      "classes": 2,
+      "meaningful_ratio": 1.0,
+      "split": "train_new"
+    },
+    {
+      "name": "oml_t11",
+      "task_id": 11,
+      "dataset_id": 11,
+      "ds_name": "balance-scale",
+      "rows": 625,
+      "cols": 4,
+      "classes": 3,
+      "meaningful_ratio": 1.0,
+      "split": "train_new"
+    },
+    {
+      "name": "oml_t15",
+      "task_id": 15,
+      "dataset_id": 15,
+      "ds_name": "breast-w",
+      "rows": 699,
+      "cols": 9,
+      "classes": 2,
+      "meaningful_ratio": 1.0,
+      "split": "train_new"
+    },
+    {
+      "name": "oml_t23",
+      "task_id": 23,
+      "dataset_id": 23,
+      "ds_name": "cmc",
+      "rows": 1000,
+      "cols": 9,
+      "classes": 3,
+      "meaningful_ratio": 1.0,
+      "split": "heldout_new"
+    },
+    {
+      "name": "oml_t29",
+      "task_id": 29,
+      "dataset_id": 29,
+      "ds_name": "credit-approval",
+      "rows": 690,
+      "cols": 15,
+      "classes": 2,
+      "meaningful_ratio": 1.0,
+      "split": "heldout_new"
+    },
+    {
+      "name": "oml_t32",
+      "task_id": 32,
+      "dataset_id": 32,
+      "ds_name": "pendigits",
+      "rows": 1000,
+      "cols": 16,
+      "classes": 10,
+      "meaningful_ratio": 1.0,
+      "split": "train_new"
+    },
+    {
+      "name": "oml_t43",
+      "task_id": 43,
+      "dataset_id": 44,
+      "ds_name": "spambase",
+      "rows": 1000,
+      "cols": 57,
+      "classes": 2,
+      "meaningful_ratio": 1.0,
+      "split": "train_new"
+    },
+    {
+      "name": "oml_t49",
+      "task_id": 49,
+      "dataset_id": 50,
+      "ds_name": "tic-tac-toe",
+      "rows": 958,
+      "cols": 9,
+      "classes": 2,
+      "meaningful_ratio": 1.0,
+      "split": "heldout_new"
+    },
+    {
+      "name": "oml_t53",
+      "task_id": 53,
+      "dataset_id": 54,
+      "ds_name": "vehicle",
+      "rows": 846,
+      "cols": 18,
+      "classes": 4,
+      "meaningful_ratio": 1.0,
+      "split": "train_new"
+    },
+    {
+      "name": "oml_t219",
+      "task_id": 219,
+      "dataset_id": 151,
+      "ds_name": "electricity",
+      "rows": 1000,
+      "cols": 8,
+      "classes": 2,
+      "meaningful_ratio": 1.0,
+      "split": "train_new"
+    },
+    {
+      "name": "oml_t2074",
+      "task_id": 2074,
+      "dataset_id": 182,
+      "ds_name": "satimage",
+      "rows": 1000,
+      "cols": 36,
+      "classes": 6,
+      "meaningful_ratio": 1.0,
+      "split": "heldout_new"
+    },
+    {
+      "name": "oml_t2079",
+      "task_id": 2079,
+      "dataset_id": 188,
+      "ds_name": "eucalyptus",
+      "rows": 736,
+      "cols": 19,
+      "classes": 5,
+      "meaningful_ratio": 1.0,
+      "split": "train_new"
+    },
+    {
+      "name": "oml_t3021",
+      "task_id": 3021,
+      "dataset_id": 38,
+      "ds_name": "sick",
+      "rows": 1000,
+      "cols": 29,
+      "classes": 2,
+      "meaningful_ratio": 1.0,
+      "split": "heldout_new"
+    },
+    {
+      "name": "oml_t3560",
+      "task_id": 3560,
+      "dataset_id": 469,
+      "ds_name": "analcatdata_dmft",
+      "rows": 797,
+      "cols": 4,
+      "classes": 6,
+      "meaningful_ratio": 1.0,
+      "split": "train_new"
+    },
+    {
+      "name": "oml_t3902",
+      "task_id": 3902,
+      "dataset_id": 1049,
+      "ds_name": "pc4",
+      "rows": 1000,
+      "cols": 37,
+      "classes": 2,
+      "meaningful_ratio": 1.0,
+      "split": "heldout_new"
+    },
+    {
+      "name": "oml_t3913",
+      "task_id": 3913,
+      "dataset_id": 1063,
+      "ds_name": "kc2",
+      "rows": 522,
+      "cols": 21,
+      "classes": 2,
+      "meaningful_ratio": 1.0,
+      "split": "train_new"
+    },
+    {
+      "name": "oml_t7592",
+      "task_id": 7592,
+      "dataset_id": 1590,
+      "ds_name": "adult",
+      "rows": 1000,
+      "cols": 14,
+      "classes": 2,
+      "meaningful_ratio": 1.0,
+      "split": "heldout_new"
+    },
+    {
+      "name": "oml_t14952",
+      "task_id": 14952,
+      "dataset_id": 4534,
+      "ds_name": "PhishingWebsites",
+      "rows": 1000,
+      "cols": 30,
+      "classes": 2,
+      "meaningful_ratio": 1.0,
+      "split": "train_new"
+    },
+    {
+      "name": "oml_t14954",
+      "task_id": 14954,
+      "dataset_id": 6332,
+      "ds_name": "cylinder-bands",
+      "rows": 540,
+      "cols": 37,
+      "classes": 2,
+      "meaningful_ratio": 1.0,
+      "split": "train_new"
+    },
+    {
+      "name": "oml_t146195",
+      "task_id": 146195,
+      "dataset_id": 40668,
+      "ds_name": "connect-4",
+      "rows": 1000,
+      "cols": 42,
+      "classes": 3,
+      "meaningful_ratio": 0.857,
+      "split": "train_new"
+    },
+    {
+      "name": "oml_t146819",
+      "task_id": 146819,
+      "dataset_id": 40994,
+      "ds_name": "climate-model-simulation-crashes",
+      "rows": 540,
+      "cols": 18,
+      "classes": 2,
+      "meaningful_ratio": 1.0,
+      "split": "train_new"
+    },
+    {
+      "name": "oml_t146820",
+      "task_id": 146820,
+      "dataset_id": 40983,
+      "ds_name": "wilt",
+      "rows": 1000,
+      "cols": 5,
+      "classes": 2,
+      "meaningful_ratio": 1.0,
+      "split": "heldout_new"
+    },
+    {
+      "name": "oml_t146821",
+      "task_id": 146821,
+      "dataset_id": 40975,
+      "ds_name": "car",
+      "rows": 1000,
+      "cols": 6,
+      "classes": 4,
+      "meaningful_ratio": 1.0,
+      "split": "train_new"
+    },
+    {
+      "name": "oml_t146822",
+      "task_id": 146822,
+      "dataset_id": 40984,
+      "ds_name": "segment",
+      "rows": 1000,
+      "cols": 16,
+      "classes": 7,
+      "meaningful_ratio": 1.0,
+      "split": "train_new"
+    },
+    {
+      "name": "oml_t167119",
+      "task_id": 167119,
+      "dataset_id": 41027,
+      "ds_name": "jungle_chess_2pcs_raw_endgame_complete",
+      "rows": 1000,
+      "cols": 6,
+      "classes": 3,
+      "meaningful_ratio": 1.0,
+      "split": "train_new"
+    },
+    {
+      "name": "oml_t167120",
+      "task_id": 167120,
+      "dataset_id": 23517,
+      "ds_name": "numerai28.6",
+      "rows": 1000,
+      "cols": 21,
+      "classes": 2,
+      "meaningful_ratio": 1.0,
+      "split": "train_new"
+    },
+    {
+      "name": "oml_t168335",
+      "task_id": 168335,
+      "dataset_id": 41150,
+      "ds_name": "MiniBooNE",
+      "rows": 1000,
+      "cols": 50,
+      "classes": 2,
+      "meaningful_ratio": 1.0,
+      "split": "heldout_new"
+    },
+    {
+      "name": "oml_t190408",
+      "task_id": 190408,
+      "dataset_id": 41434,
+      "ds_name": "Click_prediction_small",
+      "rows": 1000,
+      "cols": 11,
+      "classes": 2,
+      "meaningful_ratio": 1.0,
+      "split": "train_new"
+    }
+  ]
+}
