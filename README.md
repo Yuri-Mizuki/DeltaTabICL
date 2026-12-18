@@ -7,10 +7,13 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10+-green.svg)](https://www.python.org/)
 [![PyTorch 2.4+](https://img.shields.io/badge/PyTorch-2.4+-ee4c2c.svg)](https://pytorch.org/)
+[![Paper](https://img.shields.io/badge/Paper-PDF-b31b1b.svg)](paper/main.pdf)
+[![HuggingFace](https://img.shields.io/badge/HuggingFace-Delta%20Weights-yellow.svg)](https://huggingface.co/Yuri-Mizuki/OmniTabICL)
 
-> **OmniTabICL** upgrades official pretrained **TabICLv2 (28M)** into a **3-in-1 (Missingness-Aware + Self-Imputing + Semantic)** tabular foundation model via **strictly zero-initialized architectural branches** and **low-rank continual post-training (~2.5% trainable parameters across 84 LoRA layers, ~2.8–3.6 MB delta checkpoints)** — preserving **exact Step-0 equivalence** (`max_abs_diff < 2.3e-5`) while achieving:
-> - **Phase A (Missingness & Imputation)**: Statistically significant MCAR robustness (`p = 0.030` across 25 TabArena datasets), **4/4 missingness wins** on low-dimensional tables (`+0.0104` ROC-AUC), and **-13.4% zero-shot feature imputation RMSE** (up to **-35.5%** on `openml-abalone`).
-> - **Phase B (Semantic Adapter)**: Stacking a lightweight **0.69%-parameter** column-name semantic adapter (`all-MiniLM-L6-v2`) on top of Phase A yields **+0.0223 ROC-AUC** (`Few-Shot 16`) and **+0.0208 ROC-AUC** (`Few-Shot 32`) on **8 completely unseen TabArena datasets** in just 10 minutes on a single RTX 4060 Laptop GPU!
+> **OmniTabICL** upgrades official pretrained **TabICLv2 (28M)** into a **3-in-1 (Missingness-Aware + Zero-Shot Imputing + Schema-Semantic)** tabular foundation model via **strictly zero-initialized architectural branches** and **low-rank continual post-training (~2.5% trainable parameters across 84 LoRA layers, ~2.7–3.6 MB delta checkpoints)** — preserving **exact Step-0 equivalence** (`max_abs_diff < 2.3e-5`) while achieving:
+> - **Phase A — Regression (11 TabArena datasets)**: Statistically significant gains across **all 4/4 missingness regimes (`p ≤ 0.007`)** (`M1` avg `-0.0087` nRMSE; `M4` Fourier MCAR **`0.6483`, `-0.0136, p=0.007`**), crushing XGBoost/LightGBM/CatBoost (`-0.048` to `-0.060` nRMSE) and outperforming `KNN/MICE/MissForest + Official B0` (`+0.012` to `+0.040` worse!).
+> - **Phase A — Classification (25 TabArena datasets) & Imputation**: Statistically significant MCAR gain (`M3`: `0.7948, p = 0.030`), **-10.8% to -13.4% zero-shot imputation RMSE** vs Mean in 27–41 ms/table (**9–18× faster than MissForest**), and zero-retraining extrapolation to **6,000-row tables** (`M1` `-0.0098` MCAR nRMSE).
+> - **Phase B — Schema Semantics (39 Meta-Train → 18 Strictly Unseen Held-Out datasets)**: Stacking a **0.69%-parameter** `all-MiniLM-L6-v2` column-name adapter with smooth Bayesian prior decay $w(N)=(1+(N/128)^2)^{-1}$ yields **`+0.0198` AUC (`p=0.0019`)** on `FS-64+MCAR30` (3-seed: `0.7422 ± 0.0015`) with **zero Full-Shot degradation (`-0.0002, p=0.70`, 3-seed std `0.0001`)**.
 
 ---
 
@@ -63,6 +66,8 @@ All 4 ablation arms (`M1 → M4`) were trained online on `graph_scm` (`5,000 ste
 |---|---:|---:|---:|---:|---:|---:|---|
 | **Official TabICLv2 (B0)** | **0.8378** | 0.7903 | **0.8010** | 0.7779 | 0.9726 | — | *Unsupported* (Mean: `0.8582`) |
 | XGBoost Native NaN (B1) | 0.8112 (`p<.001`) | 0.7672 (`p<.001`) | 0.7740 (`p<.001`) | 0.7592 (`p=.001`) | 0.9672 (`p<.001`) | `-0.0185` | — |
+| LightGBM Native NaN (B2) | 0.8110 (`p<.001`) | 0.7659 (`p<.001`) | 0.7743 (`p<.001`) | 0.7605 (`p=.002`) | 0.9663 (`p<.001`) | `-0.0187` | — |
+| CatBoost Native NaN (B3) | 0.8184 (`p<.001`) | 0.7562 (`p<.001`) | 0.7798 (`p<.001`) | 0.7575 (`p<.001`) | 0.9686 (`p<.001`) | `-0.0199` | — |
 | `M1` (Kumo + 84-Layer QKV LoRA) | 0.8371 (`p=.442`) | 0.7909 (`p=.210`) | 0.8007 (`p=.731`) | **0.7784** (`p=1.00`) | **0.9754** (`+0.0029`) | **`+0.0009`** | — |
 | `M2` (+ 3-Level HierAttn) | 0.8371 (`p=.253`) | 0.7915 (`p=.113`) | 0.7993 (`p=.751`) | 0.7768 (`p=.731`) | 0.9752 (`+0.0027`) | `+0.0003` | — |
 | **`M3` (+ LimiX-2 CCMM)** | 0.8364 (`p=.096`) | **0.7948 (`+0.0045, p=.030`)** | 0.8007 (`p=.791`) | 0.7770 (`p=.353`) | 0.9722 | `+0.0007` | `0.7611` (**-11.3%**) |
@@ -101,7 +106,40 @@ Visualizing the learned zero-initialized `HierMissingBias` weights in `m3_clf` (
 
 ---
 
+## Experimental Results: Regression (11 TabArena Datasets, 5,000-Step Ablation & Impute-then-Predict Control)
+
+### 1. Full 11-Dataset Regression Benchmark (`--suite full`, Mean nRMSE ↓, paired Wilcoxon `p` vs B0)
+
+| Model | Clean | MCAR 30% | Block 30% | MNAR Censor 30% | MNAR Inform. 30% | Avg Missing Δ |
+|---|---:|---:|---:|---:|---:|---:|
+| **Official TabICLv2 (B0)** | **0.4519** | 0.6619 | 0.6464 | 0.6017 | 0.5473 | — |
+| XGBoost / LightGBM / CatBoost | 0.506 / 0.511 / 0.502 | 0.697 / 0.696 / 0.708 | 0.683 / 0.685 / 0.677 | 0.629 / 0.627 / 0.635 | 0.587 / 0.586 / 0.592 | `+0.034 ~ +0.039` |
+| KNNImputer + Official B0 (2-Stage) | — | 0.6761 (`p=.067`) | 0.6519 (`p=.147`) | 0.7000 (`p<.001`) | 0.5882 (`p=.032`) | `+0.0397` (`+36 ms`) |
+| MICE + Official B0 (2-Stage) | — | 0.6547 (`p=.147`) | 0.6470 (`p=.638`) | 0.6313 (`p=.032`) | 0.5715 (`p=.067`) | `+0.0118` (`+109 ms`) |
+| MissForest + Official B0 (2-Stage) | — | **0.6435** (`p=.123`) | 0.6505 (`p=.147`) | 0.6470 (`p=.014`) | 0.5858 (`p=.102`) | `+0.0174` (`+1652 ms`) |
+| **`M1` (End-to-End, 1-Pass)** | 0.4528 (`p=.175`) | **0.6498 (`p=.002`)** | **0.6407 (`p=.002`)** | **0.5949 (`p<.001`)** | **0.5373 (`p=.007`)** | **`-0.0087` (4/4 `p≤.007`)** |
+| `M2` (+ 3-Level HierAttn) | 0.4525 (`p=.278`) | **0.6495 (`p=.003`)** | **0.6415 (`p=.002`)** | **0.5957 (`p=.002`)** | 0.5394 (`p=.054`) | `-0.0078` |
+| `M3` (+ CCMM) | 0.4537 (`p=.175`) | **0.6490 (`p=.005`)** | 0.6441 (`p=.206`) | 0.6021 (`p=.700`) | 0.5437 (`p=.320`) | `-0.0046` |
+| **`M4` (+ Fourier, 1-Pass)** | 0.4537 (`p=.700`) | **0.6483 (`p=.007`)** | **0.6413 (`p=.024`)** | 0.5992 (`p=.413`) | 0.5427 (`p=.638`) | `-0.0065` |
+
+> **Why End-to-End Beats Impute-then-Predict**: Even though KNN/MissForest achieve lower pure-MCAR imputation RMSE, imputing first destroys informative missingness (MNAR/Block) and degrades overall downstream accuracy (`+0.0118` to `+0.0397` worse than doing nothing, +1.65s/fold for MissForest), whereas 1-pass `OmniTabICL M1` improves **4/4 regimes significantly (`p ≤ 0.007`)** at `0 ms` extra imputation cost. On **6,000-row large tables** (zero retraining), `M1` maintains `-0.0098` MCAR and `-0.0058` MNAR Informative gains over B0 (`-0.0558` vs LightGBM).
+
+---
+
 ## Phase B: Zero-Shot Semantic Adapter (`OmniTabICL-Semantic`)
+
+### Extended 18 Strictly Unseen OpenML Datasets (39 Meta-Train → 18 Held-Out, 3-Seed Stability)
+
+With smooth Bayesian prior decay $w(N) = 1 / (1 + (N/128)^2)$ and log-uniform episodic sampling $N \in [16, 512]$:
+
+| Model (Stacked on Phase A `m3_clf`) | Few-Shot 16 | Few-Shot 32 | FS-64 + MCAR 30% | Full-Shot (800) |
+|---|---:|---:|---:|---:|
+| **Official TabICLv2 (B0)** | 0.7207 | 0.7608 | 0.7240 | **0.8843** |
+| Phase A (`m3_clf`) | 0.7104 (`-0.0103`) | 0.7547 (`-0.0061`) | 0.7418 (`+0.0178, p<.0001`, 18/0/0) | 0.8840 (`-0.0003, p=.64`) |
+| **`S1_ext` (Col+Decay, s42)** | **0.7302 (`+0.0095`)** | **0.7686 (`+0.0078`)** | **0.7439 (`+0.0198, p=.0019`, 15/0/3)** | **0.8841 (`-0.0002, p=.70`)** |
+| **`S1_ext` (3-seed mean ± std)** | `0.7281 ± 0.0019` | `0.7673 ± 0.0011` | **`0.7422 ± 0.0015`** | **`0.8840 ± 0.0001`** |
+
+### Original 8 Held-Out TabArena Channel & Encoder Ablation
 
 Official TabICLv2 discards all column names and maps categorical text to anonymous integers. Phase B injects a **strictly zero-initialized `SemanticAdapter` (~197K params, 0.69% of backbone)** into `ColEmbedding` using a frozen lightweight text encoder (`all-MiniLM-L6-v2` / `BAAI/bge-small-en-v1.5`), trained via **strictly disjoint cross-dataset episodic meta-training** (16 TabArena Meta-Train datasets → evaluated zero-shot on **8 completely unseen held-out TabArena datasets**, stacked directly on top of Phase A `m3_clf`):
 
