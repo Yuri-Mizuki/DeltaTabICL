@@ -1,9 +1,17 @@
-\begin{thebibliography}{20}
+\begin{thebibliography}{28}
 \providecommand{\natexlab}[1]{#1}
 \providecommand{\url}[1]{\texttt{#1}}
 \expandafter\ifx\csname urlstyle\endcsname\relax
   \providecommand{\doi}[1]{doi: #1}\else
   \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Bachlechner et~al.(2021)Bachlechner, Majumder, Mao, Cottrell, and
+  McAuley]{bachlechner2021rezero}
+Thomas Bachlechner, Bodhisattwa~Prasad Majumder, Huanru~Henry Mao, Garrison~W
+  Cottrell, and Julian McAuley.
+\newblock Rezero is all you need: Fast convergence at large depth.
+\newblock In \emph{Uncertainty in Artificial Intelligence (UAI)}, pp.\
+  1352--1361, 2021.
 
 \bibitem[Bischl et~al.(2021)Bischl, Casalicchio, Feurer, Gijsbers, Hutter,
   Lang, Mantovani, van Rijn, and Vanschoren]{bischl2021openmlcc18}
@@ -26,11 +34,28 @@ Nick Erickson, Lennart Purucker, Andrej Tschalzev, David Holzm{\"u}ller,
 \newblock Tabarena: A living benchmark for machine learning on tabular data.
 \newblock \emph{arXiv preprint arXiv:2506.16791}, 2025.
 
-\bibitem[Fey et~al.(2025)]{kumo2025}
-Matthias Fey et~al.
+\bibitem[Fey et~al.(2025)Fey, Kocijan, L{\'o}pez, Lenssen, and
+  Leskovec]{kumo2025}
+Matthias Fey, Vid Kocijan, Federico L{\'o}pez, Jan~Eric Lenssen, and Jure
+  Leskovec.
 \newblock Kumorfm: A foundation model for in-context learning on relational
   data.
-\newblock \emph{Technical Report}, 2025.
+\newblock \emph{Kumo.AI Technical Report}, 2025.
+
+\bibitem[Gorishniy et~al.(2022)Gorishniy, Rubachev, and
+  Babenko]{gorishniy2022embeddings}
+Yury Gorishniy, Ivan Rubachev, and Artem Babenko.
+\newblock On embeddings for numerical features in tabular deep learning.
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}, volume~35, 2022.
+
+\bibitem[Grinsztajn et~al.(2022)Grinsztajn, Oyallon, and
+  Varoquaux]{grinsztajn2022why}
+L{\'e}o Grinsztajn, Edouard Oyallon, and Ga{\"e}l Varoquaux.
+\newblock Why do tree-based models still outperform deep learning on typical
+  tabular data?
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}, volume~35, 2022.
 
 \bibitem[Hegselmann et~al.(2023)Hegselmann, Buendia, Lang, Agrawal, Jiang, and
   Sontag]{hegselmann2023tabllm}
@@ -77,6 +102,25 @@ Myung~Jun Kim, L{\'e}o Grinsztajn, and Ga{\"e}l Varoquaux.
 \newblock Carte: Pretraining and transfer for tabular learning.
 \newblock In \emph{International Conference on Machine Learning (ICML)}, 2024.
 
+\bibitem[Kong et~al.(2026)Kong, Ilan, Nie, Narayan, Sen, Zhou, Fu, Oymak, and
+  Das]{kong2026tabfm}
+Weihao Kong, Erez~Louidor Ilan, Shuxin Nie, Taman Narayan, Rajat Sen, Yichen
+  Zhou, Deqing Fu, Samet Oymak, and Abhimanyu Das.
+\newblock Tabfm: A zero-shot foundation model for tabular data.
+\newblock \emph{Google Research Preprint}, 2026.
+
+\bibitem[Le~Morvan et~al.(2021)Le~Morvan, Josse, Scornet, and
+  Varoquaux]{lemorvan2021imputation}
+Marine Le~Morvan, Julie Josse, Erwan Scornet, and Ga{\"e}l Varoquaux.
+\newblock What's a good imputation to predict with missing values?
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}, volume~34, pp.\  11530--11540, 2021.
+
+\bibitem[Little \& Rubin(2019)Little and Rubin]{little2019statistical}
+Roderick J~A Little and Donald~B Rubin.
+\newblock \emph{Statistical Analysis with Missing Data}.
+\newblock John Wiley \& Sons, 3rd edition, 2019.
+
 \bibitem[Prokhorenkova et~al.(2018)Prokhorenkova, Gusev, Vorobev, Dorogush, and
   Gulin]{prokhorenkova2018catboost}
 Liudmila Prokhorenkova, Gleb Gusev, Aleksandr Vorobev, Anna~Veronika Dorogush,
@@ -91,6 +135,13 @@ Jingang Qu, David Holzm{\"u}ller, Ga{\"e}l Varoquaux, and Marine Le~Morvan.
 \newblock Tabicl: A tabular foundation model for in-context learning on large
   data.
 \newblock In \emph{International Conference on Machine Learning (ICML)}, 2025.
+
+\bibitem[Qu et~al.(2026)Qu, Holzm{\"u}ller, Varoquaux, and
+  Le~Morvan]{qu2026tabiclv2}
+Jingang Qu, David Holzm{\"u}ller, Ga{\"e}l Varoquaux, and Marine Le~Morvan.
+\newblock Tabiclv2: A better, faster, scalable, and open tabular foundation
+  model.
+\newblock \emph{arXiv preprint arXiv:2602.11139}, 2026.
 
 \bibitem[Reimers \& Gurevych(2019)Reimers and
   Gurevych]{reimers2019sentencebert}
@@ -142,8 +193,17 @@ Jiahuan Yan, Bo~Zheng, Hongxia Xu, Yiheng Zhu, Danny Chen, Jimeng Sun, Jian Wu,
 \newblock In \emph{International Conference on Learning Representations
   (ICLR)}, 2024.
 
-\bibitem[Zhang et~al.(2025)]{limix2025}
-Xingxuan Zhang et~al.
+\bibitem[Zhang et~al.(2023)Zhang, Rao, and Agrawala]{zhang2023controlnet}
+Lvmin Zhang, Anyi Rao, and Maneesh Agrawala.
+\newblock Adding conditional control to text-to-image diffusion models.
+\newblock In \emph{Proceedings of the IEEE/CVF International Conference on
+  Computer Vision (ICCV)}, pp.\  3836--3847, 2023.
+
+\bibitem[Zhang et~al.(2025)Zhang, Ren, Yu, Yuan, Wang, Li, Wu, Mo, Mao, Hao,
+  Dai, Xu, Li, Zhang, He, Wang, Zhang, Xu, and Cui]{limix2025}
+Xingxuan Zhang, Gang Ren, Han Yu, Hao Yuan, Hui Wang, Jiansheng Li, Jiayun Wu,
+  Lang Mo, Li~Mao, Mingchao Hao, Ningbo Dai, Renzhe Xu, Shuyang Li, Tianyang
+  Zhang, Yue He, Yuanrui Wang, Yunjia Zhang, Zijing Xu, and Peng Cui.
 \newblock Limix: Unleashing structured-data modeling capability for generalist
   intelligence.
 \newblock \emph{arXiv preprint arXiv:2509.03505}, 2025.
