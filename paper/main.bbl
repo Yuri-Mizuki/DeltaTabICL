@@ -1,0 +1,151 @@
+\begin{thebibliography}{20}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Bischl et~al.(2021)Bischl, Casalicchio, Feurer, Gijsbers, Hutter,
+  Lang, Mantovani, van Rijn, and Vanschoren]{bischl2021openmlcc18}
+Bernd Bischl, Giuseppe Casalicchio, Matthias Feurer, Pieter Gijsbers, Frank
+  Hutter, Michel Lang, Rafael~Gomes Mantovani, Jan~N van Rijn, and Joaquin
+  Vanschoren.
+\newblock Openml benchmarking suites.
+\newblock \emph{NeurIPS Datasets and Benchmarks Track}, 2021.
+
+\bibitem[Chen \& Guestrin(2016)Chen and Guestrin]{chen2016xgboost}
+Tianqi Chen and Carlos Guestrin.
+\newblock Xgboost: A scalable tree boosting system.
+\newblock In \emph{Proceedings of the 22nd ACM SIGKDD International Conference
+  on Knowledge Discovery and Data Mining}, pp.\  785--794, 2016.
+
+\bibitem[Erickson et~al.(2025)Erickson, Purucker, Tschalzev, Holzm{\"u}ller,
+  Desai, Salinas, and Hutter]{erickson2025tabarena}
+Nick Erickson, Lennart Purucker, Andrej Tschalzev, David Holzm{\"u}ller,
+  Prateek~Mutalik Desai, David Salinas, and Frank Hutter.
+\newblock Tabarena: A living benchmark for machine learning on tabular data.
+\newblock \emph{arXiv preprint arXiv:2506.16791}, 2025.
+
+\bibitem[Fey et~al.(2025)]{kumo2025}
+Matthias Fey et~al.
+\newblock Kumorfm: A foundation model for in-context learning on relational
+  data.
+\newblock \emph{Technical Report}, 2025.
+
+\bibitem[Hegselmann et~al.(2023)Hegselmann, Buendia, Lang, Agrawal, Jiang, and
+  Sontag]{hegselmann2023tabllm}
+Stefan Hegselmann, Alejandro Buendia, Hunter Lang, Monica Agrawal, Xiaoyi
+  Jiang, and David Sontag.
+\newblock Tabllm: Few-shot classification of tabular data with large language
+  models.
+\newblock In \emph{International Conference on Artificial Intelligence and
+  Statistics (AISTATS)}, 2023.
+
+\bibitem[Hollmann et~al.(2023)Hollmann, M{\"u}ller, Eggensperger, and
+  Hutter]{hollmann2023tabpfn}
+Noah Hollmann, Samuel M{\"u}ller, Katharina Eggensperger, and Frank Hutter.
+\newblock Tabpfn: A transformer that solves small tabular classification
+  problems in a second.
+\newblock In \emph{International Conference on Learning Representations
+  (ICLR)}, 2023.
+
+\bibitem[Hollmann et~al.(2025)Hollmann, M{\"u}ller, Purucker, Krishnakumar,
+  K{\"o}rfer, Hoo, Schirrmeister, and Hutter]{hollmann2025tabpfn}
+Noah Hollmann, Samuel M{\"u}ller, Lennart Purucker, Arjun Krishnakumar, Max
+  K{\"o}rfer, Shi~Bin Hoo, Robin~Tibor Schirrmeister, and Frank Hutter.
+\newblock Accurate predictions on small data with a tabular foundation model.
+\newblock \emph{Nature}, 637\penalty0 (8045):\penalty0 319--326, 2025.
+
+\bibitem[Hu et~al.(2022)Hu, Shen, Wallis, Allen-Zhu, Li, Wang, Wang, and
+  Chen]{hu2022lora}
+Edward~J Hu, Yelong Shen, Phillip Wallis, Zeyuan Allen-Zhu, Yuanzhi Li, Shean
+  Wang, Lu~Wang, and Weizhu Chen.
+\newblock Lora: Low-rank adaptation of large language models.
+\newblock In \emph{International Conference on Learning Representations
+  (ICLR)}, 2022.
+
+\bibitem[Ke et~al.(2017)Ke, Meng, Finley, Wang, Chen, Ma, Ye, and
+  Liu]{ke2017lightgbm}
+Guolin Ke, Qi~Meng, Thomas Finley, Taifeng Wang, Wei Chen, Weidong Ma, Qiwei
+  Ye, and Tie-Yan Liu.
+\newblock Lightgbm: A highly efficient gradient boosting decision tree.
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}, volume~30, 2017.
+
+\bibitem[Kim et~al.(2024)Kim, Grinsztajn, and Varoquaux]{kim2024carte}
+Myung~Jun Kim, L{\'e}o Grinsztajn, and Ga{\"e}l Varoquaux.
+\newblock Carte: Pretraining and transfer for tabular learning.
+\newblock In \emph{International Conference on Machine Learning (ICML)}, 2024.
+
+\bibitem[Prokhorenkova et~al.(2018)Prokhorenkova, Gusev, Vorobev, Dorogush, and
+  Gulin]{prokhorenkova2018catboost}
+Liudmila Prokhorenkova, Gleb Gusev, Aleksandr Vorobev, Anna~Veronika Dorogush,
+  and Andrey Gulin.
+\newblock Catboost: unbiased boosting with categorical features.
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}, volume~31, 2018.
+
+\bibitem[Qu et~al.(2025)Qu, Holzm{\"u}ller, Varoquaux, and
+  Le~Morvan]{qu2025tabicl}
+Jingang Qu, David Holzm{\"u}ller, Ga{\"e}l Varoquaux, and Marine Le~Morvan.
+\newblock Tabicl: A tabular foundation model for in-context learning on large
+  data.
+\newblock In \emph{International Conference on Machine Learning (ICML)}, 2025.
+
+\bibitem[Reimers \& Gurevych(2019)Reimers and
+  Gurevych]{reimers2019sentencebert}
+Nils Reimers and Iryna Gurevych.
+\newblock Sentence-bert: Sentence embeddings using siamese bert-networks.
+\newblock In \emph{Empirical Methods in Natural Language Processing (EMNLP)},
+  2019.
+
+\bibitem[Rubin(1976)]{rubin1976inference}
+Donald~B Rubin.
+\newblock Inference and missing data.
+\newblock \emph{Biometrika}, 63\penalty0 (3):\penalty0 581--592, 1976.
+
+\bibitem[Stekhoven \& B{\"u}hlmann(2012)Stekhoven and
+  B{\"u}hlmann]{stekhoven2012missforest}
+Daniel~J Stekhoven and Peter B{\"u}hlmann.
+\newblock Missforest---non-parametric missing value imputation for mixed-type
+  data.
+\newblock \emph{Bioinformatics}, 28\penalty0 (1):\penalty0 112--118, 2012.
+
+\bibitem[Tancik et~al.(2020)Tancik, Srinivasan, Mildenhall, Fridovich-Keil,
+  Raghavan, Singhal, Ramamoorthi, Barron, and Ng]{tancik2020fourier}
+Matthew Tancik, Pratul Srinivasan, Ben Mildenhall, Sara Fridovich-Keil, Nithin
+  Raghavan, Utkarsh Singhal, Ravi Ramamoorthi, Jonathan Barron, and Ren Ng.
+\newblock Fourier features let networks learn high frequency functions in low
+  dimensional domains.
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}, volume~33, 2020.
+
+\bibitem[Troyanskaya et~al.(2001)Troyanskaya, Cantor, Sherlock, Brown, Hastie,
+  Tibshirani, Botstein, and Altman]{troyanskaya2001knn}
+Olga Troyanskaya, Michael Cantor, Gavin Sherlock, Pat Brown, Trevor Hastie,
+  Robert Tibshirani, David Botstein, and Russ~B Altman.
+\newblock Missing value estimation methods for dna microarrays.
+\newblock \emph{Bioinformatics}, 17\penalty0 (6):\penalty0 520--525, 2001.
+
+\bibitem[van Buuren \& Groothuis-Oudshoorn(2011)van Buuren and
+  Groothuis-Oudshoorn]{vanbuuren2011mice}
+Stef van Buuren and Karin Groothuis-Oudshoorn.
+\newblock mice: Multivariate imputation by chained equations in r.
+\newblock \emph{Journal of Statistical Software}, 45\penalty0 (3):\penalty0
+  1--67, 2011.
+
+\bibitem[Yan et~al.(2024)Yan, Zheng, Xu, Zhu, Chen, Sun, Wu, and
+  Chen]{yan2024tpberta}
+Jiahuan Yan, Bo~Zheng, Hongxia Xu, Yiheng Zhu, Danny Chen, Jimeng Sun, Jian Wu,
+  and Jintai Chen.
+\newblock Making pre-trained language models great on tabular prediction.
+\newblock In \emph{International Conference on Learning Representations
+  (ICLR)}, 2024.
+
+\bibitem[Zhang et~al.(2025)]{limix2025}
+Xingxuan Zhang et~al.
+\newblock Limix: Unleashing structured-data modeling capability for generalist
+  intelligence.
+\newblock \emph{arXiv preprint arXiv:2509.03505}, 2025.
+
+\end{thebibliography}

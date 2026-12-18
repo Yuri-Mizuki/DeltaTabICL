@@ -1,0 +1,503 @@
+{
+  "reg": {
+    "Official TabICLv2 (B0)": {
+      "clean": {
+        "mean_nrmse": 0.3175188620268315,
+        "per_dataset": [
+          {
+            "name": "elevators",
+            "rows": 6000,
+            "cols": 18,
+            "nrmse": 0.27787298030553825
+          },
+          {
+            "name": "pol",
+            "rows": 6000,
+            "cols": 48,
+            "nrmse": 0.10875870995763233
+          },
+          {
+            "name": "puma8NH",
+            "rows": 6000,
+            "cols": 8,
+            "nrmse": 0.5659248958173239
+          }
+        ]
+      },
+      "mcar_30": {
+        "mean_nrmse": 0.6152704758268724,
+        "per_dataset": [
+          {
+            "name": "elevators",
+            "rows": 6000,
+            "cols": 18,
+            "nrmse": 0.5935062892435564
+          },
+          {
+            "name": "pol",
+            "rows": 6000,
+            "cols": 48,
+            "nrmse": 0.4813510721677557
+          },
+          {
+            "name": "puma8NH",
+            "rows": 6000,
+            "cols": 8,
+            "nrmse": 0.7709540660693053
+          }
+        ]
+      },
+      "mnar_informative_30": {
+        "mean_nrmse": 0.5804087764533434,
+        "per_dataset": [
+          {
+            "name": "elevators",
+            "rows": 6000,
+            "cols": 18,
+            "nrmse": 0.5834495803374805
+          },
+          {
+            "name": "pol",
+            "rows": 6000,
+            "cols": 48,
+            "nrmse": 0.5941290098434577
+          },
+          {
+            "name": "puma8NH",
+            "rows": 6000,
+            "cols": 8,
+            "nrmse": 0.5636477391790919
+          }
+        ]
+      }
+    },
+    "OmniTabICL M1 (5k)": {
+      "clean": {
+        "mean_nrmse": 0.31801576425788847,
+        "per_dataset": [
+          {
+            "name": "elevators",
+            "rows": 6000,
+            "cols": 18,
+            "nrmse": 0.2777236286091222
+          },
+          {
+            "name": "pol",
+            "rows": 6000,
+            "cols": 48,
+            "nrmse": 0.11047792094062225
+          },
+          {
+            "name": "puma8NH",
+            "rows": 6000,
+            "cols": 8,
+            "nrmse": 0.5658457432239209
+          }
+        ]
+      },
+      "mcar_30": {
+        "mean_nrmse": 0.6055178583408285,
+        "per_dataset": [
+          {
+            "name": "elevators",
+            "rows": 6000,
+            "cols": 18,
+            "nrmse": 0.5736912032330684
+          },
+          {
+            "name": "pol",
+            "rows": 6000,
+            "cols": 48,
+            "nrmse": 0.47283155936963595
+          },
+          {
+            "name": "puma8NH",
+            "rows": 6000,
+            "cols": 8,
+            "nrmse": 0.7700308124197811
+          }
+        ]
+      },
+      "mnar_informative_30": {
+        "mean_nrmse": 0.5745698265116007,
+        "per_dataset": [
+          {
+            "name": "elevators",
+            "rows": 6000,
+            "cols": 18,
+            "nrmse": 0.5805957429717907
+          },
+          {
+            "name": "pol",
+            "rows": 6000,
+            "cols": 48,
+            "nrmse": 0.5819304301885327
+          },
+          {
+            "name": "puma8NH",
+            "rows": 6000,
+            "cols": 8,
+            "nrmse": 0.5611833063744783
+          }
+        ]
+      }
+    },
+    "OmniTabICL M4 (+Fourier, 5k)": {
+      "clean": {
+        "mean_nrmse": 0.3207324074936257,
+        "per_dataset": [
+          {
+            "name": "elevators",
+            "rows": 6000,
+            "cols": 18,
+            "nrmse": 0.27849142307756675
+          },
+          {
+            "name": "pol",
+            "rows": 6000,
+            "cols": 48,
+            "nrmse": 0.11611039076957792
+          },
+          {
+            "name": "puma8NH",
+            "rows": 6000,
+            "cols": 8,
+            "nrmse": 0.5675954086337324
+          }
+        ]
+      },
+      "mcar_30": {
+        "mean_nrmse": 0.6094406959756807,
+        "per_dataset": [
+          {
+            "name": "elevators",
+            "rows": 6000,
+            "cols": 18,
+            "nrmse": 0.5765552637535486
+          },
+          {
+            "name": "pol",
+            "rows": 6000,
+            "cols": 48,
+            "nrmse": 0.4783087294168908
+          },
+          {
+            "name": "puma8NH",
+            "rows": 6000,
+            "cols": 8,
+            "nrmse": 0.7734580947566027
+          }
+        ]
+      },
+      "mnar_informative_30": {
+        "mean_nrmse": 0.5842594476533113,
+        "per_dataset": [
+          {
+            "name": "elevators",
+            "rows": 6000,
+            "cols": 18,
+            "nrmse": 0.5892234788444167
+          },
+          {
+            "name": "pol",
+            "rows": 6000,
+            "cols": 48,
+            "nrmse": 0.5934629306365841
+          },
+          {
+            "name": "puma8NH",
+            "rows": 6000,
+            "cols": 8,
+            "nrmse": 0.5700919334789329
+          }
+        ]
+      }
+    },
+    "LightGBM Native NaN": {
+      "clean": {
+        "mean_nrmse": 0.3798988662243484,
+        "per_dataset": [
+          {
+            "name": "elevators",
+            "rows": 6000,
+            "cols": 18,
+            "nrmse": 0.38886543770945553
+          },
+          {
+            "name": "pol",
+            "rows": 6000,
+            "cols": 48,
+            "nrmse": 0.16664625722166124
+          },
+          {
+            "name": "puma8NH",
+            "rows": 6000,
+            "cols": 8,
+            "nrmse": 0.5841849037419286
+          }
+        ]
+      },
+      "mcar_30": {
+        "mean_nrmse": 0.6612772671565571,
+        "per_dataset": [
+          {
+            "name": "elevators",
+            "rows": 6000,
+            "cols": 18,
+            "nrmse": 0.626575340668341
+          },
+          {
+            "name": "pol",
+            "rows": 6000,
+            "cols": 48,
+            "nrmse": 0.56305175748028
+          },
+          {
+            "name": "puma8NH",
+            "rows": 6000,
+            "cols": 8,
+            "nrmse": 0.7942047033210503
+          }
+        ]
+      },
+      "mnar_informative_30": {
+        "mean_nrmse": 0.620670167293389,
+        "per_dataset": [
+          {
+            "name": "elevators",
+            "rows": 6000,
+            "cols": 18,
+            "nrmse": 0.6133316478892067
+          },
+          {
+            "name": "pol",
+            "rows": 6000,
+            "cols": 48,
+            "nrmse": 0.669238771323107
+          },
+          {
+            "name": "puma8NH",
+            "rows": 6000,
+            "cols": 8,
+            "nrmse": 0.5794400826678533
+          }
+        ]
+      }
+    }
+  },
+  "clf": {
+    "Official TabICLv2 (B0)": {
+      "clean": {
+        "mean_auc": 0.9237223619471777,
+        "per_dataset": [
+          {
+            "name": "electricity",
+            "rows": 6000,
+            "cols": 8,
+            "auc": 0.9247608044352619
+          },
+          {
+            "name": "adult",
+            "rows": 6000,
+            "cols": 14,
+            "auc": 0.9158535490415343
+          },
+          {
+            "name": "bank-marketing",
+            "rows": 6000,
+            "cols": 16,
+            "auc": 0.9305527323647368
+          }
+        ]
+      },
+      "mcar_30": {
+        "mean_auc": 0.8668652142900847,
+        "per_dataset": [
+          {
+            "name": "electricity",
+            "rows": 6000,
+            "cols": 8,
+            "auc": 0.837563962577394
+          },
+          {
+            "name": "adult",
+            "rows": 6000,
+            "cols": 14,
+            "auc": 0.89132957048203
+          },
+          {
+            "name": "bank-marketing",
+            "rows": 6000,
+            "cols": 16,
+            "auc": 0.8717021098108302
+          }
+        ]
+      },
+      "mnar_informative_30": {
+        "mean_auc": 0.9821575501658435,
+        "per_dataset": [
+          {
+            "name": "electricity",
+            "rows": 6000,
+            "cols": 8,
+            "auc": 0.9649955297402747
+          },
+          {
+            "name": "adult",
+            "rows": 6000,
+            "cols": 14,
+            "auc": 0.9898619974886783
+          },
+          {
+            "name": "bank-marketing",
+            "rows": 6000,
+            "cols": 16,
+            "auc": 0.9916151232685775
+          }
+        ]
+      }
+    },
+    "OmniTabICL M3 (+CCMM, 5k)": {
+      "clean": {
+        "mean_auc": 0.9226974502754137,
+        "per_dataset": [
+          {
+            "name": "electricity",
+            "rows": 6000,
+            "cols": 8,
+            "auc": 0.9229433649986679
+          },
+          {
+            "name": "adult",
+            "rows": 6000,
+            "cols": 14,
+            "auc": 0.9151858970309625
+          },
+          {
+            "name": "bank-marketing",
+            "rows": 6000,
+            "cols": 16,
+            "auc": 0.9299630887966108
+          }
+        ]
+      },
+      "mcar_30": {
+        "mean_auc": 0.8685150265372155,
+        "per_dataset": [
+          {
+            "name": "electricity",
+            "rows": 6000,
+            "cols": 8,
+            "auc": 0.8411469925777656
+          },
+          {
+            "name": "adult",
+            "rows": 6000,
+            "cols": 14,
+            "auc": 0.8915441153690372
+          },
+          {
+            "name": "bank-marketing",
+            "rows": 6000,
+            "cols": 16,
+            "auc": 0.8728539716648437
+          }
+        ]
+      },
+      "mnar_informative_30": {
+        "mean_auc": 0.9811561686163857,
+        "per_dataset": [
+          {
+            "name": "electricity",
+            "rows": 6000,
+            "cols": 8,
+            "auc": 0.9634905479845969
+          },
+          {
+            "name": "adult",
+            "rows": 6000,
+            "cols": 14,
+            "auc": 0.988808092119383
+          },
+          {
+            "name": "bank-marketing",
+            "rows": 6000,
+            "cols": 16,
+            "auc": 0.9911698657451772
+          }
+        ]
+      }
+    },
+    "LightGBM Native NaN": {
+      "clean": {
+        "mean_auc": 0.915240346215398,
+        "per_dataset": [
+          {
+            "name": "electricity",
+            "rows": 6000,
+            "cols": 8,
+            "auc": 0.9176624549690834
+          },
+          {
+            "name": "adult",
+            "rows": 6000,
+            "cols": 14,
+            "auc": 0.9151161090132316
+          },
+          {
+            "name": "bank-marketing",
+            "rows": 6000,
+            "cols": 16,
+            "auc": 0.9129424746638789
+          }
+        ]
+      },
+      "mcar_30": {
+        "mean_auc": 0.8607565230358499,
+        "per_dataset": [
+          {
+            "name": "electricity",
+            "rows": 6000,
+            "cols": 8,
+            "auc": 0.8431445386251931
+          },
+          {
+            "name": "adult",
+            "rows": 6000,
+            "cols": 14,
+            "auc": 0.886890031305115
+          },
+          {
+            "name": "bank-marketing",
+            "rows": 6000,
+            "cols": 16,
+            "auc": 0.8522349991772415
+          }
+        ]
+      },
+      "mnar_informative_30": {
+        "mean_auc": 0.9807790386762938,
+        "per_dataset": [
+          {
+            "name": "electricity",
+            "rows": 6000,
+            "cols": 8,
+            "auc": 0.9644009732579205
+          },
+          {
+            "name": "adult",
+            "rows": 6000,
+            "cols": 14,
+            "auc": 0.9888820568878828
+          },
+          {
+            "name": "bank-marketing",
+            "rows": 6000,
+            "cols": 16,
+            "auc": 0.989054085883078
+          }
+        ]
+      }
+    }
+  }
+}
