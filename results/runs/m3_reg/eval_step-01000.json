@@ -1,0 +1,160 @@
+{
+  "tag": "m3_reg_step-01000",
+  "task": "reg",
+  "suite": "fast",
+  "miss_cfg": {
+    "task": "reg",
+    "use_nan_embed": true,
+    "lora_rank": 8,
+    "lora_alpha": 16.0,
+    "lora_dropout": 0.0,
+    "lora_qkv": true,
+    "use_hier_attn": true,
+    "use_ccmm": true,
+    "use_fourier": false,
+    "num_freqs": 16,
+    "use_semantic": false,
+    "sem_dim": 384,
+    "sem_bottleneck": 128,
+    "sem_dropout": 0.1,
+    "sem_adaptive_gate": false,
+    "sem_decay_n0": 0.0,
+    "sem_model_name": "sentence-transformers/all-MiniLM-L6-v2",
+    "sem_mode": "both",
+    "unfreeze_backbone": false,
+    "recompute": true
+  },
+  "results": {
+    "clean": {
+      "mean_nrmse": 0.4271343179446419,
+      "per_dataset": [
+        {
+          "name": "openml-pol",
+          "nrmse": 0.15898033966340896
+        },
+        {
+          "name": "openml-elevators",
+          "nrmse": 0.3029632952864084
+        },
+        {
+          "name": "openml-abalone",
+          "nrmse": 0.6366321901824813
+        },
+        {
+          "name": "openml-puma8NH",
+          "nrmse": 0.6099614466462688
+        }
+      ]
+    },
+    "mcar_30": {
+      "mean_nrmse": 0.6725984902312694,
+      "per_dataset": [
+        {
+          "name": "openml-pol",
+          "nrmse": 0.5029973742913373
+        },
+        {
+          "name": "openml-elevators",
+          "nrmse": 0.6546831180088464
+        },
+        {
+          "name": "openml-abalone",
+          "nrmse": 0.7252448326066327
+        },
+        {
+          "name": "openml-puma8NH",
+          "nrmse": 0.807468636018261
+        }
+      ]
+    },
+    "block_30": {
+      "mean_nrmse": 0.6052647952459475,
+      "per_dataset": [
+        {
+          "name": "openml-pol",
+          "nrmse": 0.5406886466991963
+        },
+        {
+          "name": "openml-elevators",
+          "nrmse": 0.540141989093486
+        },
+        {
+          "name": "openml-abalone",
+          "nrmse": 0.7293978836151503
+        },
+        {
+          "name": "openml-puma8NH",
+          "nrmse": 0.6108306615759571
+        }
+      ]
+    },
+    "mnar_censor_30": {
+      "mean_nrmse": 0.6340077015270404,
+      "per_dataset": [
+        {
+          "name": "openml-pol",
+          "nrmse": 0.44957666444857997
+        },
+        {
+          "name": "openml-elevators",
+          "nrmse": 0.6611653448334242
+        },
+        {
+          "name": "openml-abalone",
+          "nrmse": 0.7027560267572933
+        },
+        {
+          "name": "openml-puma8NH",
+          "nrmse": 0.7225327700688646
+        }
+      ]
+    },
+    "mnar_informative_30": {
+      "mean_nrmse": 0.593510382693631,
+      "per_dataset": [
+        {
+          "name": "openml-pol",
+          "nrmse": 0.4909582392705289
+        },
+        {
+          "name": "openml-elevators",
+          "nrmse": 0.6278723759063619
+        },
+        {
+          "name": "openml-abalone",
+          "nrmse": 0.6621019499138374
+        },
+        {
+          "name": "openml-puma8NH",
+          "nrmse": 0.593108965683796
+        }
+      ]
+    }
+  },
+  "imputation": {
+    "mean_ccmm_rmse": 0.7761310040950775,
+    "mean_baseline_rmse": 0.8582087606191635,
+    "per_dataset": [
+      {
+        "name": "openml-pol",
+        "ccmm_rmse": 0.5780060887336731,
+        "mean_rmse": 0.5828111171722412
+      },
+      {
+        "name": "openml-elevators",
+        "ccmm_rmse": 0.7831668853759766,
+        "mean_rmse": 0.8693046569824219
+      },
+      {
+        "name": "openml-abalone",
+        "ccmm_rmse": 0.7357749342918396,
+        "mean_rmse": 0.9702182412147522
+      },
+      {
+        "name": "openml-puma8NH",
+        "ccmm_rmse": 1.0075761079788208,
+        "mean_rmse": 1.0105010271072388
+      }
+    ]
+  }
+}

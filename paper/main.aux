@@ -1,0 +1,173 @@
+\relax 
+\providecommand\hyper@newdestlabel[2]{}
+\providecommand\HyperFirstAtBeginDocument{\AtBeginDocument}
+\HyperFirstAtBeginDocument{\ifx\hyper@anchor\@undefined
+\global\let\oldcontentsline\contentsline
+\gdef\contentsline#1#2#3#4{\oldcontentsline{#1}{#2}{#3}}
+\global\let\oldnewlabel\newlabel
+\gdef\newlabel#1#2{\newlabelxx{#1}#2}
+\gdef\newlabelxx#1#2#3#4#5#6{\oldnewlabel{#1}{{#2}{#3}}}
+\AtEndDocument{\ifx\hyper@anchor\@undefined
+\let\contentsline\oldcontentsline
+\let\newlabel\oldnewlabel
+\fi}
+\fi}
+\global\let\hyper@last\relax 
+\gdef\HyperFirstAtBeginDocument#1{#1}
+\providecommand*\HyPL@Entry[1]{}
+\citation{hollmann2023tabpfn,hollmann2025tabpfn}
+\citation{qu2025tabicl}
+\citation{qu2026tabiclv2}
+\citation{grinsztajn2022why,chen2016xgboost,ke2017lightgbm,prokhorenkova2018catboost}
+\HyPL@Entry{0<</S/D>>}
+\@writefile{toc}{\contentsline {section}{\numberline {1}Introduction}{1}{section.1}\protected@file@percent }
+\newlabel{sec:intro}{{1}{1}{Introduction}{section.1}{}}
+\citation{rubin1976inference,little2019statistical}
+\citation{zhang2023controlnet,bachlechner2021rezero}
+\citation{lemorvan2021imputation}
+\citation{hollmann2023tabpfn}
+\citation{hollmann2025tabpfn}
+\citation{qu2025tabicl}
+\citation{qu2026tabiclv2}
+\citation{kumo2025}
+\citation{limix2025}
+\citation{tancik2020fourier,gorishniy2022embeddings,kong2026tabfm}
+\citation{hu2022lora}
+\citation{zhang2023controlnet,bachlechner2021rezero}
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces \textbf  {OmniTabICL Dual-Stage Architecture.} Every new branch is zero-initialized so Step-0 outputs match frozen TabICLv2 (28M). \textbf  {Phase\nobreakspace  {}A} adds rank-8 LoRA across all 84 linear projections (\texttt  {TF\_col}, \texttt  {TF\_row}, \texttt  {TF\_icl}), a \texttt  {NaN}-aware linear entry, optional residual Fourier encoding (M4), three-level hierarchical missingness attention biases, and a CCMM reconstruction head for single-pass zero-shot imputation (2.81--2.86\,MB delta). \textbf  {Phase\nobreakspace  {}B} freezes Phase\nobreakspace  {}A and injects schema-level \texttt  {all-MiniLM-L6-v2} column embeddings modulated by a smooth prior-decay envelope $w(N) = (1+(N/128)^2)^{-1}$ (+0.76\,MB).\relax }}{3}{figure.caption.1}\protected@file@percent }
+\providecommand*\caption@xref[2]{\@setref\relax\@undefined{#1}}
+\newlabel{fig:arch}{{1}{3}{\textbf {OmniTabICL Dual-Stage Architecture.} Every new branch is zero-initialized so Step-0 outputs match frozen TabICLv2 (28M). \textbf {Phase~A} adds rank-8 LoRA across all 84 linear projections (\texttt {TF\_col}, \texttt {TF\_row}, \texttt {TF\_icl}), a \texttt {NaN}-aware linear entry, optional residual Fourier encoding (M4), three-level hierarchical missingness attention biases, and a CCMM reconstruction head for single-pass zero-shot imputation (2.81--2.86\,MB delta). \textbf {Phase~B} freezes Phase~A and injects schema-level \texttt {all-MiniLM-L6-v2} column embeddings modulated by a smooth prior-decay envelope $w(N) = (1+(N/128)^2)^{-1}$ (+0.76\,MB).\relax }{figure.caption.1}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {2}Related Work}{3}{section.2}\protected@file@percent }
+\newlabel{sec:related}{{2}{3}{Related Work}{section.2}{}}
+\@writefile{toc}{\contentsline {paragraph}{Tabular In-Context Learning and Numerical Encodings.}{3}{section*.2}\protected@file@percent }
+\citation{chen2016xgboost}
+\citation{ke2017lightgbm}
+\citation{prokhorenkova2018catboost}
+\citation{troyanskaya2001knn}
+\citation{vanbuuren2011mice}
+\citation{stekhoven2012missforest}
+\citation{lemorvan2021imputation}
+\citation{hegselmann2023tabllm}
+\citation{yan2024tpberta}
+\citation{kim2024carte}
+\citation{reimers2019sentencebert}
+\@writefile{toc}{\contentsline {paragraph}{Missingness, Imputation, and Prediction Theory.}{4}{section*.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Semantic Tabular Models.}{4}{section*.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {3}Method: OmniTabICL}{4}{section.3}\protected@file@percent }
+\newlabel{sec:method}{{3}{4}{Method: OmniTabICL}{section.3}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.1}Zero-Initialization Principle and FP32 Stability}{4}{subsection.3.1}\protected@file@percent }
+\newlabel{sec:zero_init}{{3.1}{4}{Zero-Initialization Principle and FP32 Stability}{subsection.3.1}{}}
+\newlabel{eq:step0}{{1}{4}{Zero-Initialization Principle and FP32 Stability}{equation.3.1}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.2}Phase A: MissTabICL (Missingness Awareness and Zero-Shot Imputation)}{4}{subsection.3.2}\protected@file@percent }
+\newlabel{sec:phase_a}{{3.2}{4}{Phase A: MissTabICL (Missingness Awareness and Zero-Shot Imputation)}{subsection.3.2}{}}
+\@writefile{toc}{\contentsline {paragraph}{Online Four-Family Missingness Prior.}{4}{section*.5}\protected@file@percent }
+\citation{hu2022lora}
+\citation{limix2025}
+\citation{tancik2020fourier,gorishniy2022embeddings,kong2026tabfm}
+\citation{reimers2019sentencebert}
+\@writefile{toc}{\contentsline {paragraph}{Block 1: \texttt  {NaN}-Aware Entry and All-Projection LoRA.}{5}{section*.6}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Block 2: Three-Level Hierarchical Missingness-Aware Attention.}{5}{section*.7}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Block 3: Conditional Cell-Level Masked Modeling (CCMM).}{5}{section*.8}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Block 4: Residual Fourier Numerical Encoding (M4).}{5}{section*.9}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.3}Phase B: OmniTabICL-Semantic with Smooth Prior Decay}{5}{subsection.3.3}\protected@file@percent }
+\newlabel{sec:phase_b}{{3.3}{5}{Phase B: OmniTabICL-Semantic with Smooth Prior Decay}{subsection.3.3}{}}
+\citation{erickson2025tabarena}
+\citation{bischl2021openmlcc18}
+\@writefile{toc}{\contentsline {paragraph}{Context-Size Prior Decay.}{6}{section*.10}\protected@file@percent }
+\newlabel{eq:decay}{{5}{6}{Context-Size Prior Decay}{equation.3.5}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {4}Experiments}{6}{section.4}\protected@file@percent }
+\newlabel{sec:experiments}{{4}{6}{Experiments}{section.4}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.1}Experimental Setup}{6}{subsection.4.1}\protected@file@percent }
+\newlabel{sec:setup}{{4.1}{6}{Experimental Setup}{subsection.4.1}{}}
+\@writefile{toc}{\contentsline {paragraph}{Phase A Benchmark (36 TabArena Datasets).}{6}{section*.11}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Zero-Shot Imputation Benchmark.}{6}{section*.12}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Phase B Semantic Benchmark (39 Meta-Train / 18 Held-Out).}{6}{section*.13}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces \textbf  {Phase\nobreakspace  {}A Full Ablation on 11 TabArena Regression Datasets (5-fold CV, Mean nRMSE $\downarrow $).} Paired Wilcoxon $p$-values vs.\ Official TabICLv2 (B0) are in parentheses. \textbf  {Bold} indicates best per column; $^\dagger $ denotes $p < 0.01$ improvement over B0. All OmniTabICL variants preserve clean-table accuracy ($p > 0.17$).\relax }}{7}{table.caption.14}\protected@file@percent }
+\newlabel{tab:reg_full}{{1}{7}{\textbf {Phase~A Full Ablation on 11 TabArena Regression Datasets (5-fold CV, Mean nRMSE $\downarrow $).} Paired Wilcoxon $p$-values vs.\ Official TabICLv2 (B0) are in parentheses. \textbf {Bold} indicates best per column; $^\dagger $ denotes $p < 0.01$ improvement over B0. All OmniTabICL variants preserve clean-table accuracy ($p > 0.17$).\relax }{table.caption.14}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.2}Phase A Results: Regression (11 Datasets) and Classification (25 Datasets)}{7}{subsection.4.2}\protected@file@percent }
+\newlabel{sec:phase_a_res}{{4.2}{7}{Phase A Results: Regression (11 Datasets) and Classification (25 Datasets)}{subsection.4.2}{}}
+\@writefile{toc}{\contentsline {paragraph}{Regression: M1 Pareto Optimality and Multi-Task Trade-Offs.}{7}{section*.15}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Classification: MCAR Improvement, Indicator Concatenation Trade-Off, and Tuned GBDTs.}{7}{section*.17}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces \textbf  {Phase\nobreakspace  {}A Full Ablation on 25 TabArena Classification Datasets (5-fold CV, Mean ROC-AUC $\uparrow $) and 7 Natural-NaN Real-World Datasets.} $^*$ denotes $p < 0.05$ improvement over B0. On \texttt  {MNAR Inform.} (where missingness directly signals the target and AUC exceeds 0.97), M1/M2 improve slightly while CCMM variants (M3/M4) show a small statistically consistent dip ($-0.0004$ to $-0.0008$).\relax }}{8}{table.caption.16}\protected@file@percent }
+\newlabel{tab:clf_full}{{2}{8}{\textbf {Phase~A Full Ablation on 25 TabArena Classification Datasets (5-fold CV, Mean ROC-AUC $\uparrow $) and 7 Natural-NaN Real-World Datasets.} $^*$ denotes $p < 0.05$ improvement over B0. On \texttt {MNAR Inform.} (where missingness directly signals the target and AUC exceeds 0.97), M1/M2 improve slightly while CCMM variants (M3/M4) show a small statistically consistent dip ($-0.0004$ to $-0.0008$).\relax }{table.caption.16}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces \textbf  {Key Quantitative Results.} \textbf  {(a)}\nobreakspace  {}On 11 TabArena regression datasets, OmniTabICL M1 improves all four missingness regimes significantly ($p \le 0.007$), and M4 (+Fourier) achieves the lowest MCAR nRMSE ($0.6483$, $p=0.007$). \textbf  {(b)}\nobreakspace  {}On 18 strictly unseen semantic datasets (all 5 regimes shown without omission), Phase\nobreakspace  {}A+B (\texttt  {S1\_ext}) improves \texttt  {FS-64+MCAR30} by $+0.020$ ($p=0.0019$) and eliminates full-shot drift ($-0.0002$, $p=0.70$). $^*$On \texttt  {FS-64}, a single combinatorial board game (\texttt  {tic-tac-toe}, $-0.245$) pulls the 18-table mean to $-0.009$; the 17-table mean is $+0.005$.\relax }}{8}{figure.caption.18}\protected@file@percent }
+\newlabel{fig:reg_sem}{{2}{8}{\textbf {Key Quantitative Results.} \textbf {(a)}~On 11 TabArena regression datasets, OmniTabICL M1 improves all four missingness regimes significantly ($p \le 0.007$), and M4 (+Fourier) achieves the lowest MCAR nRMSE ($0.6483$, $p=0.007$). \textbf {(b)}~On 18 strictly unseen semantic datasets (all 5 regimes shown without omission), Phase~A+B (\texttt {S1\_ext}) improves \texttt {FS-64+MCAR30} by $+0.020$ ($p=0.0019$) and eliminates full-shot drift ($-0.0002$, $p=0.70$). $^*$On \texttt {FS-64}, a single combinatorial board game (\texttt {tic-tac-toe}, $-0.245$) pulls the 18-table mean to $-0.009$; the 17-table mean is $+0.005$.\relax }{figure.caption.18}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.3}Zero-Shot Imputation vs.\ Classical Dedicated Imputers}{8}{subsection.4.3}\protected@file@percent }
+\newlabel{sec:impute_res}{{4.3}{8}{Zero-Shot Imputation vs.\ Classical Dedicated Imputers}{subsection.4.3}{}}
+\citation{lemorvan2021imputation}
+\@writefile{lot}{\contentsline {table}{\numberline {3}{\ignorespaces \textbf  {Zero-Shot Imputation Benchmark (30\% MCAR, Standardized RMSE $\downarrow $ and Avg Time per Table).} OmniTabICL M3/M4 perform single-pass zero-shot imputation without per-dataset fitting, beating Mean by 8.2--13.4\% and running 9--18$\times $ faster than MissForest while avoiding MICE divergence on collinear tables.\relax }}{9}{table.caption.19}\protected@file@percent }
+\newlabel{tab:impute}{{3}{9}{\textbf {Zero-Shot Imputation Benchmark (30\% MCAR, Standardized RMSE $\downarrow $ and Avg Time per Table).} OmniTabICL M3/M4 perform single-pass zero-shot imputation without per-dataset fitting, beating Mean by 8.2--13.4\% and running 9--18$\times $ faster than MissForest while avoiding MICE divergence on collinear tables.\relax }{table.caption.19}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {4}{\ignorespaces \textbf  {End-to-End ``Impute-then-Predict'' vs.\ OmniTabICL (11 TabArena Regression Datasets, 5-fold CV, Mean nRMSE $\downarrow $).} Imputers are fit strictly on each fold's training split before feeding into frozen Official TabICLv2 (B0). Despite lower pure-MCAR reconstruction RMSE (Table\nobreakspace  {}\ref  {tab:impute}), impute-then-predict degrades downstream accuracy on MNAR/Block while adding up to 1.65\,s/fold overhead.\relax }}{9}{table.caption.21}\protected@file@percent }
+\newlabel{tab:imp_pred}{{4}{9}{\textbf {End-to-End ``Impute-then-Predict'' vs.\ OmniTabICL (11 TabArena Regression Datasets, 5-fold CV, Mean nRMSE $\downarrow $).} Imputers are fit strictly on each fold's training split before feeding into frozen Official TabICLv2 (B0). Despite lower pure-MCAR reconstruction RMSE (Table~\ref {tab:impute}), impute-then-predict degrades downstream accuracy on MNAR/Block while adding up to 1.65\,s/fold overhead.\relax }{table.caption.21}{}}
+\@writefile{toc}{\contentsline {paragraph}{Why Impute-then-Predict Fails Compared to End-to-End OmniTabICL.}{9}{section*.20}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.4}Phase B Results: 18 Strictly Unseen Semantic Datasets}{9}{subsection.4.4}\protected@file@percent }
+\newlabel{sec:phase_b_res}{{4.4}{9}{Phase B Results: 18 Strictly Unseen Semantic Datasets}{subsection.4.4}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {5}{\ignorespaces \textbf  {Phase\nobreakspace  {}B Held-Out Zero-Shot Semantic Benchmark on 18 Strictly Unseen OpenML Datasets (ROC-AUC $\uparrow $, 5 repeats).} Parentheses show $(\Delta \text  { vs.\ B0}, \text  {Wilcoxon } p, \text  {Win/Tie/Loss})$; the dedicated row below \texttt  {S1\_ext} isolates Phase\nobreakspace  {}B's incremental gain directly over its frozen Phase\nobreakspace  {}A base (\texttt  {m3\_clf}). $^*$On \texttt  {FS-64}, a single combinatorial board game (\texttt  {tic-tac-toe}, $-0.2453$) pulls the 18-table mean to $-0.0094$ despite 11/18 wins (17-table mean vs.\ B0: $+0.0045$, $p=0.31$).\relax }}{10}{table.caption.22}\protected@file@percent }
+\newlabel{tab:sem18}{{5}{10}{\textbf {Phase~B Held-Out Zero-Shot Semantic Benchmark on 18 Strictly Unseen OpenML Datasets (ROC-AUC $\uparrow $, 5 repeats).} Parentheses show $(\Delta \text { vs.\ B0}, \text {Wilcoxon } p, \text {Win/Tie/Loss})$; the dedicated row below \texttt {S1\_ext} isolates Phase~B's incremental gain directly over its frozen Phase~A base (\texttt {m3\_clf}). $^*$On \texttt {FS-64}, a single combinatorial board game (\texttt {tic-tac-toe}, $-0.2453$) pulls the 18-table mean to $-0.0094$ despite 11/18 wins (17-table mean vs.\ B0: $+0.0045$, $p=0.31$).\relax }{table.caption.22}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {6}{\ignorespaces \textbf  {Inference Latency (ms, median of 5 runs), Peak GPU VRAM (MB), and Delta Checkpoint Size (MB) on RTX 4060 Laptop GPU (FP32, 30\% MCAR).} ICL models use $E=4$ estimators (single-forward $E=1$ in middle rows); GBDTs measure CPU fit+predict time.\relax }}{10}{table.caption.23}\protected@file@percent }
+\newlabel{tab:latency}{{6}{10}{\textbf {Inference Latency (ms, median of 5 runs), Peak GPU VRAM (MB), and Delta Checkpoint Size (MB) on RTX 4060 Laptop GPU (FP32, 30\% MCAR).} ICL models use $E=4$ estimators (single-forward $E=1$ in middle rows); GBDTs measure CPU fit+predict time.\relax }{table.caption.23}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {7}{\ignorespaces \textbf  {Zero-Retraining Generalization to 6,000-Row Tables (3-fold CV, 2 estimators).} Trained only at $\text  {seq\_len}=1{,}024$, OmniTabICL extrapolates cleanly to $6\times $ larger tables on both regression (Mean nRMSE $\downarrow $) and classification (Mean ROC-AUC $\uparrow $).\relax }}{11}{table.caption.24}\protected@file@percent }
+\newlabel{tab:large_tables}{{7}{11}{\textbf {Zero-Retraining Generalization to 6,000-Row Tables (3-fold CV, 2 estimators).} Trained only at $\text {seq\_len}=1{,}024$, OmniTabICL extrapolates cleanly to $6\times $ larger tables on both regression (Mean nRMSE $\downarrow $) and classification (Mean ROC-AUC $\uparrow $).\relax }{table.caption.24}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.5}Inference Latency, VRAM, and Parameter Efficiency}{11}{subsection.4.5}\protected@file@percent }
+\newlabel{sec:latency}{{4.5}{11}{Inference Latency, VRAM, and Parameter Efficiency}{subsection.4.5}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.6}Generalization to Larger Tables (6,000 Rows, Zero Retraining)}{11}{subsection.4.6}\protected@file@percent }
+\newlabel{sec:large_tables}{{4.6}{11}{Generalization to Larger Tables (6,000 Rows, Zero Retraining)}{subsection.4.6}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {5}Mechanistic Interpretability and Failure-Mode Analysis}{11}{section.5}\protected@file@percent }
+\newlabel{sec:analysis}{{5}{11}{Mechanistic Interpretability and Failure-Mode Analysis}{section.5}{}}
+\@writefile{toc}{\contentsline {paragraph}{Learned Attention Head Specialization.}{11}{section*.26}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Why 1-Pass Inference Outperforms 2-Pass Self-Imputation.}{11}{section*.27}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Failure Mode of Column-Name Semantics: High Lexical Similarity on Logic Grids.}{11}{section*.29}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces \textbf  {Per-Layer $\times $ Per-Head Heatmaps of Learned Three-Level Missingness Attention Biases.} Each cell displays the effective attention bias ($\DOTSB \sum@ \slimits@ _{s=1}^3 W_{\ell ,h,s}$) for a fully missing key across \texttt  {TF\_col} (3$\times $8), \texttt  {TF\_row} (3$\times $8), and \texttt  {TF\_icl} (12$\times $8) for \texttt  {m3\_clf} (top) and \texttt  {m4\_reg} (bottom). In \texttt  {TF\_row}, blocks 1--2 uniformly suppress missing feature groups (blue), whereas \texttt  {TF\_icl} heads bifurcate into suppressive (deep blue) and diagnostic MNAR-attending (deep red) heads.\relax }}{12}{figure.caption.25}\protected@file@percent }
+\newlabel{fig:hier_attn}{{3}{12}{\textbf {Per-Layer $\times $ Per-Head Heatmaps of Learned Three-Level Missingness Attention Biases.} Each cell displays the effective attention bias ($\sum _{s=1}^3 W_{\ell ,h,s}$) for a fully missing key across \texttt {TF\_col} (3$\times $8), \texttt {TF\_row} (3$\times $8), and \texttt {TF\_icl} (12$\times $8) for \texttt {m3\_clf} (top) and \texttt {m4\_reg} (bottom). In \texttt {TF\_row}, blocks 1--2 uniformly suppress missing feature groups (blue), whereas \texttt {TF\_icl} heads bifurcate into suppressive (deep blue) and diagnostic MNAR-attending (deep red) heads.\relax }{figure.caption.25}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces \textbf  {Phase\nobreakspace  {}B Channel and Encoder Ablation (Original 8 Held-Out TabArena Datasets, Prior to Adding Decay $w(N)$).} Variants: \texttt  {S1} (MiniLM column-only), \texttt  {S2} (MiniLM cell-text-only), \texttt  {S3} (MiniLM col+cell + gate), \texttt  {S4} (BGE-small col+cell + gate), \texttt  {S5} (MiniLM col-only + gate). Column-name semantics (\texttt  {S1}, \texttt  {S5}) boost few-shot and missing-data accuracy, whereas cell-text-only (\texttt  {S2}) drops Full-Shot AUC by $-0.0551$. The mild $-0.0086$ full-shot drift of undecayed \texttt  {S1}/\texttt  {S5} directly motivated our decay envelope $w(N)$ in Table\nobreakspace  {}\ref  {tab:sem18}.\relax }}{12}{figure.caption.28}\protected@file@percent }
+\newlabel{fig:ablation_sem}{{4}{12}{\textbf {Phase~B Channel and Encoder Ablation (Original 8 Held-Out TabArena Datasets, Prior to Adding Decay $w(N)$).} Variants: \texttt {S1} (MiniLM column-only), \texttt {S2} (MiniLM cell-text-only), \texttt {S3} (MiniLM col+cell + gate), \texttt {S4} (BGE-small col+cell + gate), \texttt {S5} (MiniLM col-only + gate). Column-name semantics (\texttt {S1}, \texttt {S5}) boost few-shot and missing-data accuracy, whereas cell-text-only (\texttt {S2}) drops Full-Shot AUC by $-0.0551$. The mild $-0.0086$ full-shot drift of undecayed \texttt {S1}/\texttt {S5} directly motivated our decay envelope $w(N)$ in Table~\ref {tab:sem18}.\relax }{figure.caption.28}{}}
+\bibdata{references}
+\bibcite{bachlechner2021rezero}{{1}{2021}{{Bachlechner et~al.}}{{Bachlechner, Majumder, Mao, Cottrell, and McAuley}}}
+\bibcite{bischl2021openmlcc18}{{2}{2021}{{Bischl et~al.}}{{Bischl, Casalicchio, Feurer, Gijsbers, Hutter, Lang, Mantovani, van Rijn, and Vanschoren}}}
+\bibcite{chen2016xgboost}{{3}{2016}{{Chen \& Guestrin}}{{Chen and Guestrin}}}
+\bibcite{erickson2025tabarena}{{4}{2025}{{Erickson et~al.}}{{Erickson, Purucker, Tschalzev, Holzm{\"u}ller, Desai, Salinas, and Hutter}}}
+\bibcite{kumo2025}{{5}{2025}{{Fey et~al.}}{{Fey, Kocijan, L{\'o}pez, Lenssen, and Leskovec}}}
+\bibcite{gorishniy2022embeddings}{{6}{2022}{{Gorishniy et~al.}}{{Gorishniy, Rubachev, and Babenko}}}
+\bibcite{grinsztajn2022why}{{7}{2022}{{Grinsztajn et~al.}}{{Grinsztajn, Oyallon, and Varoquaux}}}
+\@writefile{toc}{\contentsline {section}{\numberline {6}Limitations, Broader Impact, and Conclusion}{13}{section.6}\protected@file@percent }
+\newlabel{sec:conclusion}{{6}{13}{Limitations, Broader Impact, and Conclusion}{section.6}{}}
+\@writefile{toc}{\contentsline {paragraph}{Limitations.}{13}{section*.30}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Broader Impact.}{13}{section*.31}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Conclusion.}{13}{section*.32}\protected@file@percent }
+\bibcite{hegselmann2023tabllm}{{8}{2023}{{Hegselmann et~al.}}{{Hegselmann, Buendia, Lang, Agrawal, Jiang, and Sontag}}}
+\bibcite{hollmann2023tabpfn}{{9}{2023}{{Hollmann et~al.}}{{Hollmann, M{\"u}ller, Eggensperger, and Hutter}}}
+\bibcite{hollmann2025tabpfn}{{10}{2025}{{Hollmann et~al.}}{{Hollmann, M{\"u}ller, Purucker, Krishnakumar, K{\"o}rfer, Hoo, Schirrmeister, and Hutter}}}
+\bibcite{hu2022lora}{{11}{2022}{{Hu et~al.}}{{Hu, Shen, Wallis, Allen-Zhu, Li, Wang, Wang, and Chen}}}
+\bibcite{ke2017lightgbm}{{12}{2017}{{Ke et~al.}}{{Ke, Meng, Finley, Wang, Chen, Ma, Ye, and Liu}}}
+\bibcite{kim2024carte}{{13}{2024}{{Kim et~al.}}{{Kim, Grinsztajn, and Varoquaux}}}
+\bibcite{kong2026tabfm}{{14}{2026}{{Kong et~al.}}{{Kong, Ilan, Nie, Narayan, Sen, Zhou, Fu, Oymak, and Das}}}
+\bibcite{lemorvan2021imputation}{{15}{2021}{{Le~Morvan et~al.}}{{Le~Morvan, Josse, Scornet, and Varoquaux}}}
+\bibcite{little2019statistical}{{16}{2019}{{Little \& Rubin}}{{Little and Rubin}}}
+\bibcite{prokhorenkova2018catboost}{{17}{2018}{{Prokhorenkova et~al.}}{{Prokhorenkova, Gusev, Vorobev, Dorogush, and Gulin}}}
+\bibcite{qu2025tabicl}{{18}{2025}{{Qu et~al.}}{{Qu, Holzm{\"u}ller, Varoquaux, and Le~Morvan}}}
+\bibcite{qu2026tabiclv2}{{19}{2026}{{Qu et~al.}}{{Qu, Holzm{\"u}ller, Varoquaux, and Le~Morvan}}}
+\bibcite{reimers2019sentencebert}{{20}{2019}{{Reimers \& Gurevych}}{{Reimers and Gurevych}}}
+\bibcite{rubin1976inference}{{21}{1976}{{Rubin}}{{}}}
+\bibcite{stekhoven2012missforest}{{22}{2012}{{Stekhoven \& B{\"u}hlmann}}{{Stekhoven and B{\"u}hlmann}}}
+\bibcite{tancik2020fourier}{{23}{2020}{{Tancik et~al.}}{{Tancik, Srinivasan, Mildenhall, Fridovich-Keil, Raghavan, Singhal, Ramamoorthi, Barron, and Ng}}}
+\bibcite{troyanskaya2001knn}{{24}{2001}{{Troyanskaya et~al.}}{{Troyanskaya, Cantor, Sherlock, Brown, Hastie, Tibshirani, Botstein, and Altman}}}
+\bibcite{vanbuuren2011mice}{{25}{2011}{{van Buuren \& Groothuis-Oudshoorn}}{{van Buuren and Groothuis-Oudshoorn}}}
+\bibcite{yan2024tpberta}{{26}{2024}{{Yan et~al.}}{{Yan, Zheng, Xu, Zhu, Chen, Sun, Wu, and Chen}}}
+\bibcite{zhang2023controlnet}{{27}{2023}{{Zhang et~al.}}{{Zhang, Rao, and Agrawala}}}
+\bibcite{limix2025}{{28}{2025}{{Zhang et~al.}}{{Zhang, Ren, Yu, Yuan, Wang, Li, Wu, Mo, Mao, Hao, Dai, Xu, Li, Zhang, He, Wang, Zhang, Xu, and Cui}}}
+\bibstyle{tmlr}
+\@writefile{toc}{\contentsline {section}{\numberline {A}Implementation Details and Reproducibility}{15}{appendix.A}\protected@file@percent }
+\newlabel{app:details}{{A}{15}{Implementation Details and Reproducibility}{appendix.A}{}}
+\@writefile{toc}{\contentsline {paragraph}{Training Hyperparameters.}{15}{section*.34}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Automated Verification Suite.}{15}{section*.35}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {B}Numerical Stability and Categorical Encoding Findings}{15}{appendix.B}\protected@file@percent }
+\newlabel{app:stability}{{B}{15}{Numerical Stability and Categorical Encoding Findings}{appendix.B}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces \textbf  {Phase\nobreakspace  {}A Continual Post-Training Convergence (1,000 $\rightarrow $ 5,000 Steps, Fast Evaluation Suite).} Both regression (left, nRMSE $\downarrow $) and classification (right, ROC-AUC $\uparrow $) exhibit smooth, monotonic improvement under 30\% MCAR missingness without catastrophic forgetting.\relax }}{16}{figure.caption.36}\protected@file@percent }
+\newlabel{fig:step_sweep}{{5}{16}{\textbf {Phase~A Continual Post-Training Convergence (1,000 $\rightarrow $ 5,000 Steps, Fast Evaluation Suite).} Both regression (left, nRMSE $\downarrow $) and classification (right, ROC-AUC $\uparrow $) exhibit smooth, monotonic improvement under 30\% MCAR missingness without catastrophic forgetting.\relax }{figure.caption.36}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {C}Training Dynamics and Four-Family Missingness Priors}{16}{appendix.C}\protected@file@percent }
+\newlabel{app:priors}{{C}{16}{Training Dynamics and Four-Family Missingness Priors}{appendix.C}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {D}Benchmark Dataset Inventories}{16}{appendix.D}\protected@file@percent }
+\newlabel{app:datasets}{{D}{16}{Benchmark Dataset Inventories}{appendix.D}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {8}{\ignorespaces \textbf  {Phase\nobreakspace  {}A TabArena v0.1 Benchmark Inventory (25 Classification + 11 Regression = 36 Datasets).} Natural missingness rates ($>0$) are indicated for the 7 native-\texttt  {NaN} classification datasets.\relax }}{17}{table.caption.37}\protected@file@percent }
+\newlabel{tab:ds_tabarena}{{8}{17}{\textbf {Phase~A TabArena v0.1 Benchmark Inventory (25 Classification + 11 Regression = 36 Datasets).} Natural missingness rates ($>0$) are indicated for the 7 native-\texttt {NaN} classification datasets.\relax }{table.caption.37}{}}
+\gdef \@abspage@last{17}
