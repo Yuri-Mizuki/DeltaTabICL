@@ -1,0 +1,275 @@
+{
+  "tag": "m0_lora_reg_step-05000",
+  "task": "reg",
+  "suite": "full",
+  "miss_cfg": {
+    "task": "reg",
+    "use_nan_embed": false,
+    "lora_rank": 8,
+    "lora_alpha": 16.0,
+    "lora_dropout": 0.0,
+    "lora_qkv": true,
+    "use_hier_attn": false,
+    "use_ccmm": false,
+    "use_fourier": false,
+    "num_freqs": 16,
+    "use_semantic": false,
+    "sem_dim": 384,
+    "sem_bottleneck": 128,
+    "sem_dropout": 0.1,
+    "sem_adaptive_gate": false,
+    "sem_decay_n0": 0.0,
+    "sem_model_name": "sentence-transformers/all-MiniLM-L6-v2",
+    "sem_mode": "both",
+    "unfreeze_backbone": false,
+    "recompute": true
+  },
+  "results": {
+    "clean": {
+      "mean_nrmse": 0.45281602402575627,
+      "per_dataset": [
+        {
+          "name": "task363612",
+          "nrmse": 0.20447606255798673
+        },
+        {
+          "name": "task363615",
+          "nrmse": 0.37523245036265734
+        },
+        {
+          "name": "task363625",
+          "nrmse": 0.21363088953597295
+        },
+        {
+          "name": "task363631",
+          "nrmse": 0.15029999567589084
+        },
+        {
+          "name": "task363672",
+          "nrmse": 0.8666874705442172
+        },
+        {
+          "name": "task363675",
+          "nrmse": 0.3712696707715789
+        },
+        {
+          "name": "task363678",
+          "nrmse": 0.3857335783578047
+        },
+        {
+          "name": "task363686",
+          "nrmse": 0.30991758686468107
+        },
+        {
+          "name": "task363693",
+          "nrmse": 0.7027913885717278
+        },
+        {
+          "name": "task363698",
+          "nrmse": 0.5910608683712167
+        },
+        {
+          "name": "task363708",
+          "nrmse": 0.8098763026695843
+        }
+      ]
+    },
+    "mcar_30": {
+      "mean_nrmse": 0.6532938705374557,
+      "per_dataset": [
+        {
+          "name": "task363612",
+          "nrmse": 0.6775372671625972
+        },
+        {
+          "name": "task363615",
+          "nrmse": 0.5228747360915758
+        },
+        {
+          "name": "task363625",
+          "nrmse": 0.5457534075309514
+        },
+        {
+          "name": "task363631",
+          "nrmse": 0.27481392069970234
+        },
+        {
+          "name": "task363672",
+          "nrmse": 0.9100838716096792
+        },
+        {
+          "name": "task363675",
+          "nrmse": 0.6726133706368805
+        },
+        {
+          "name": "task363678",
+          "nrmse": 0.6177481471681935
+        },
+        {
+          "name": "task363686",
+          "nrmse": 0.4592076964005904
+        },
+        {
+          "name": "task363693",
+          "nrmse": 0.8925799999100186
+        },
+        {
+          "name": "task363698",
+          "nrmse": 0.7349406796495984
+        },
+        {
+          "name": "task363708",
+          "nrmse": 0.8780794790522248
+        }
+      ]
+    },
+    "block_30": {
+      "mean_nrmse": 0.6417443815050103,
+      "per_dataset": [
+        {
+          "name": "task363612",
+          "nrmse": 0.705695302571601
+        },
+        {
+          "name": "task363615",
+          "nrmse": 0.7513575824569374
+        },
+        {
+          "name": "task363625",
+          "nrmse": 0.5920661818942868
+        },
+        {
+          "name": "task363631",
+          "nrmse": 0.14935212916566695
+        },
+        {
+          "name": "task363672",
+          "nrmse": 0.8661998076211642
+        },
+        {
+          "name": "task363675",
+          "nrmse": 0.5300995292756445
+        },
+        {
+          "name": "task363678",
+          "nrmse": 0.530436267127094
+        },
+        {
+          "name": "task363686",
+          "nrmse": 0.48066273962051004
+        },
+        {
+          "name": "task363693",
+          "nrmse": 0.8087274026932498
+        },
+        {
+          "name": "task363698",
+          "nrmse": 0.7983255203344906
+        },
+        {
+          "name": "task363708",
+          "nrmse": 0.8462657337944698
+        }
+      ]
+    },
+    "mnar_censor_30": {
+      "mean_nrmse": 0.5968697371436589,
+      "per_dataset": [
+        {
+          "name": "task363612",
+          "nrmse": 0.5515990131251197
+        },
+        {
+          "name": "task363615",
+          "nrmse": 0.44968571741611285
+        },
+        {
+          "name": "task363625",
+          "nrmse": 0.4340429523357291
+        },
+        {
+          "name": "task363631",
+          "nrmse": 0.25364824871614483
+        },
+        {
+          "name": "task363672",
+          "nrmse": 0.8802762359889138
+        },
+        {
+          "name": "task363675",
+          "nrmse": 0.6332728514114147
+        },
+        {
+          "name": "task363678",
+          "nrmse": 0.5733575952148268
+        },
+        {
+          "name": "task363686",
+          "nrmse": 0.4231090016763674
+        },
+        {
+          "name": "task363693",
+          "nrmse": 0.8487943024659081
+        },
+        {
+          "name": "task363698",
+          "nrmse": 0.6609522647562688
+        },
+        {
+          "name": "task363708",
+          "nrmse": 0.8568289254734424
+        }
+      ]
+    },
+    "mnar_informative_30": {
+      "mean_nrmse": 0.5400323705435154,
+      "per_dataset": [
+        {
+          "name": "task363612",
+          "nrmse": 0.4706782459344553
+        },
+        {
+          "name": "task363615",
+          "nrmse": 0.425812080827634
+        },
+        {
+          "name": "task363625",
+          "nrmse": 0.47182457872405675
+        },
+        {
+          "name": "task363631",
+          "nrmse": 0.23450949164449592
+        },
+        {
+          "name": "task363672",
+          "nrmse": 0.7751782108185863
+        },
+        {
+          "name": "task363675",
+          "nrmse": 0.5121301919065213
+        },
+        {
+          "name": "task363678",
+          "nrmse": 0.4879224374397485
+        },
+        {
+          "name": "task363686",
+          "nrmse": 0.4558522514803326
+        },
+        {
+          "name": "task363693",
+          "nrmse": 0.6339637370402705
+        },
+        {
+          "name": "task363698",
+          "nrmse": 0.6377495080411255
+        },
+        {
+          "name": "task363708",
+          "nrmse": 0.8347353421214431
+        }
+      ]
+    }
+  },
+  "imputation": null
+}

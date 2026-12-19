@@ -30,3 +30,6 @@ results/runs/**/*.ckpt
 # Logs
 *.log
 wandb/
+
+# Cloud run bundles
+omnitabicl_cloud.tar.gz

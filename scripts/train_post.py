@@ -124,8 +124,9 @@ def build_dataloader(args):
         ds,
         batch_size=None,
         num_workers=args.num_workers,
-        prefetch_factor=2 if args.num_workers > 0 else None,
+        prefetch_factor=4 if args.num_workers > 0 else None,
         persistent_workers=(args.num_workers > 0),
+        pin_memory=("cuda" in args.device),
     )
 
 
