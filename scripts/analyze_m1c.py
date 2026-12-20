@@ -3,7 +3,7 @@ from pathlib import Path
 import numpy as np
 from scipy.stats import wilcoxon
 
-R = Path('D:/project/TabModelResearch/tabicl_miss_ccmm/results')
+R = Path(__file__).resolve().parent.parent / 'results'
 
 
 def J(p):
