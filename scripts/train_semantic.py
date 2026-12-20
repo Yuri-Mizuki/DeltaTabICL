@@ -1,4 +1,4 @@
-"""Phase B: Cross-Dataset Episodic Semantic Meta-Training for OmniTabICL.
+﻿"""Phase B: Cross-Dataset Episodic Semantic Meta-Training for OmniTabICL.
 
 Trains ONLY the lightweight zero-init `SemanticAdapter` (~148K params, 0.5% of backbone)
 on a strictly disjoint pool of 16 real-world TabArena datasets (leaving 8 rich semantic
@@ -35,11 +35,11 @@ if str(REPO_ROOT) not in sys.path:
 
 from tabicl._sklearn.preprocessing import TransformToNumerical  # noqa: E402
 
-from omnitabicl.eval_data import load_pickle_compat, resolve_repo_path  # noqa: E402
-from omnitabicl.inference import _extract_missing_mask, _reorder_mask_like_tfm  # noqa: E402
-from omnitabicl.missing_prior import inject_batch_missingness  # noqa: E402
-from omnitabicl.model_wrapper import MissTabICL, MissTabICLConfig  # noqa: E402
-from omnitabicl.semantic import FrozenTextEncoder, extract_table_semantics  # noqa: E402
+from deltatabicl.eval_data import load_pickle_compat, resolve_repo_path  # noqa: E402
+from deltatabicl.inference import _extract_missing_mask, _reorder_mask_like_tfm  # noqa: E402
+from deltatabicl.missing_prior import inject_batch_missingness  # noqa: E402
+from deltatabicl.model_wrapper import MissTabICL, MissTabICLConfig  # noqa: E402
+from deltatabicl.semantic import FrozenTextEncoder, extract_table_semantics  # noqa: E402
 
 # Strictly disjoint dataset-level split (ZERO overlap between Meta-Train and Held-Out Test!)
 HELD_OUT_SEMANTIC_TEST = {

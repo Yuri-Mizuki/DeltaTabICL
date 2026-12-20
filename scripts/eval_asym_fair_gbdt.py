@@ -1,4 +1,4 @@
-"""Fair GBDT baselines on `asym_test_mcar_50` (Train Clean -> Test 50% MCAR):
+﻿"""Fair GBDT baselines on `asym_test_mcar_50` (Train Clean -> Test 50% MCAR):
   1. GBDT-Tuned + Train-Mean Imputation (standard production practice when train has no NaNs)
   2. GBDT-Tuned + Missingness Augmentation (duplicate train with 30-50% MCAR so trees learn NaN splits)
 
@@ -27,7 +27,7 @@ for _p in (REPO_ROOT, SCRIPTS_DIR):
 
 from eval_gbdt_tuned import _fit_predict_tuned  # noqa: E402
 from eval_stress_probe import inject_stress, multiclass_brier, safe_wilcoxon  # noqa: E402
-from omnitabicl.eval_data import load_pickle_compat, resolve_repo_path  # noqa: E402
+from deltatabicl.eval_data import load_pickle_compat, resolve_repo_path  # noqa: E402
 from probe_missingness import _pos_idx, prep_for_xgb  # noqa: E402
 
 

@@ -1,4 +1,4 @@
-"""End-to-end 'Impute-then-Predict' baseline vs OmniTabICL on the 11 TabArena Regression Datasets.
+﻿"""End-to-end 'Impute-then-Predict' baseline vs OmniTabICL on the 11 TabArena Regression Datasets.
 
 Tests the exact reviewer question:
   "Since KNNImputer / MissForest achieve lower pure-imputation RMSE than CCMM, does simply
@@ -37,9 +37,9 @@ for _p in (REPO_ROOT, SCRIPTS_DIR):
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
 
-from omnitabicl.eval_data import load_pickle_compat, resolve_repo_path  # noqa: E402
-from omnitabicl.inference import MissTabICLInferencer  # noqa: E402
-from omnitabicl.model_wrapper import MissTabICL, MissTabICLConfig  # noqa: E402
+from deltatabicl.eval_data import load_pickle_compat, resolve_repo_path  # noqa: E402
+from deltatabicl.inference import MissTabICLInferencer  # noqa: E402
+from deltatabicl.model_wrapper import MissTabICL, MissTabICLConfig  # noqa: E402
 from probe_missingness import _pos_idx, inject_missingness  # noqa: E402
 
 RES_DIR = REPO_ROOT / "results"

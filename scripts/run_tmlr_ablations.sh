@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+﻿#!/usr/bin/env bash
 # =============================================================================
 # TMLR Revision Minimal Ablation Runner (Single Linux RTX 4090 24GB)
 # =============================================================================
@@ -56,7 +56,7 @@ from sklearn.model_selection import KFold
 sys.path.insert(0, '.')
 sys.path.insert(0, 'scripts')
 from eval_stress_probe import build_inferencer, inject_stress
-from omnitabicl.eval_data import load_pickle_compat, resolve_repo_path
+from deltatabicl.eval_data import load_pickle_compat, resolve_repo_path
 from probe_missingness import _pos_idx
 
 man = json.loads(Path('results/benchmark_cache/suite_manifest.json').read_text(encoding='utf-8'))

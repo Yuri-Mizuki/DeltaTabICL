@@ -1,4 +1,4 @@
-"""Build an extended, strictly disjoint semantic benchmark suite for Phase B (OmniTabICL-Semantic).
+﻿"""Build an extended, strictly disjoint semantic benchmark suite for Phase B (OmniTabICL-Semantic).
 
 Preserves the original 25-dataset TabArena cache untouched, keeps all 8 original
 `HELD_OUT_SEMANTIC_TEST` datasets in Held-Out, keeps the 16 original non-anonymous
@@ -33,8 +33,8 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from omnitabicl.eval_data import TABARENA_TASK_IDS, TabData, _subsample, load_pickle_compat, resolve_repo_path  # noqa: E402
-from omnitabicl.semantic import clean_column_name, is_meaningful_col_name  # noqa: E402
+from deltatabicl.eval_data import TABARENA_TASK_IDS, TabData, _subsample, load_pickle_compat, resolve_repo_path  # noqa: E402
+from deltatabicl.semantic import clean_column_name, is_meaningful_col_name  # noqa: E402
 from scripts.train_semantic import EXCLUDE_ANONYMOUS, HELD_OUT_SEMANTIC_TEST  # noqa: E402
 
 OUT_DIR = REPO_ROOT / "results" / "benchmark_cache"

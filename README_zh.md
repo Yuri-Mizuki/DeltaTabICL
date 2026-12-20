@@ -1,6 +1,6 @@
-# OmniTabICL
+﻿# DeltaTabICL
 
-**面向 TabICLv2 的权重兼容型持续后训练与架构扩展框架**
+**面向 TabICLv2 的权重兼容型持续后训练：缺失值适应、测试期漂移与 Schema 语义**
 
 [English](README.md) | [中文说明](README_zh.md)
 
@@ -8,185 +8,119 @@
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10+-green.svg)](https://www.python.org/)
 [![PyTorch 2.4+](https://img.shields.io/badge/PyTorch-2.4+-ee4c2c.svg)](https://pytorch.org/)
 [![Paper](https://img.shields.io/badge/Paper-PDF-b31b1b.svg)](paper/main.pdf)
-[![HuggingFace](https://img.shields.io/badge/HuggingFace-Delta%20Weights-yellow.svg)](https://huggingface.co/Yuri-Mizuki/OmniTabICL)
+[![HuggingFace](https://img.shields.io/badge/HuggingFace-Delta%20Weights-yellow.svg)](https://huggingface.co/Yuri-Mizuki/DeltaTabICL)
 
-> **OmniTabICL** 在官方预训练权重 **TabICLv2 (28M)** 之上，通过**严格零初始化的新增架构分支**与**轻量持续后训练（84 层全链路 LoRA，仅 ~2.5% 可训练参数，增量权重仅 ~2.7–3.6 MB）**，将其升级为 **“缺失值感知 + 零样本填补 + Schema 语义理解”三合一**表格基础模型：
-> - **阶段 A（11 回归表全胜）**：**4/4 全部缺失机制取得统计学极显著反超（`p ≤ 0.007`）**（`M1` 平均 `-0.0087` nRMSE；`M4` Fourier MCAR **`0.6483`, `-0.0136, p=0.007`**），大幅领先 XGBoost/LightGBM/CatBoost（`-0.048 ~ -0.060` nRMSE），并实证完胜 `KNN/MICE/MissForest + 原版 B0` 两阶段先填补方案；在 **6,000 行大表**上零重训继续稳定涨点。
-> - **阶段 A（25 分类表与零样本填补）**：MCAR 30% 统计学显著反超（`M3`: `0.7948, p = 0.030`），单次前向零样本填补 RMSE 较均值降低 **10.8%–13.4%**（单表 27–41 ms，比 MissForest 快 **9–18×**）。
-> - **阶段 B（39 Meta-Train → 18 完全未见 Held-Out 语义表）**：叠加 0.69% 参数列名适配器与平滑贝叶斯先验衰减 $w(N)=(1+(N/128)^2)^{-1}$，在 `FS-64+MCAR30` 上取得 **`+0.0198` AUC (`p=0.0019`)**（3-seed 均值 `0.7422 ± 0.0015`），且 **`Full-Shot (800)` 掉点彻底清零（`-0.0002, p=0.70`，跨种子标准差 `0.0001`）**。
-
----
-
-## 研究动机：官方 TabICLv2 的两处源码硬伤
-
-通过拆解官方 TabICLv2 源码，我们定位到它在缺失值场景下退化的两个直接原因：
-
-1. **预训练全程零缺失暴露**：在合成数据生成器（`prior/_graph_scm.py`）中，只要生成的表格出现任何 `NaN`，整张表就会被清零（`y = -100`）。3500 万张预训练表中，主干网络从未见过真实缺失值。
-2. **推理阶段盲目均值填充**：在 `_sklearn/preprocessing.py` 中，数值列缺失直接被 `SimpleImputer(strategy="mean")` 替换且不保留缺失掩码，抹除了非随机缺失（MNAR）信号，且原版完全无法执行缺失值特征填补。
+> **DeltaTabICL** 通过**严格零初始化的轻量持续后训练（仅 2.73–3.57 MB 增量权重）**升级冻结的 **TabICLv2 (28M)**，保证第 0 步与原版数学等价（`max_abs_diff < 2.3e-5`）并在紧密置信区间内保持干净表精度（`95% CI [-0.0001, +0.0017]` nRMSE）。
+>
+> 在 **36 个 TabArena 真实数据集**（25 分类 + 11 回归）与 **18 个严格未见语义数据集**上，受控消融确立了四条可迁移的实证发现：
+> 1. **零初始化 PEFT 以 1/40 参数量追平全参微调**：2.73 MB rank-8 LoRA + `NaN` 入口（**M1**）在全部 4 种对称缺失机制上取得 Holm 校正显著回归增益（`p_Holm ≤ 0.0068`），零样本泛化至分布外多变量 Logistic MAR（`p ≤ 0.0068`），并以 1/40 可训练参数追平 29.2M 全参微调（**Full-FT**，117 MB；四机制配对检验 `p ≥ 0.10`），同时避免了 Full-FT 在测试期漂移下无效的问题。
+> 2. **因果发现——非对称 Query 侧掩码才是抗测试期漂移的真正驱动力**：在*测试期缺失漂移*（干净训练 → 50% MCAR 测试）下，仅在训练期对 query 行额外施加零参数 15% 随机掩码（**M1+QueryMask15**，2.73 MB）即贡献了 **M1+CCMM**（`-14.4% / -19.2%`）与 **M3**（`-14.4% / -21.0%`）几乎全部的抗漂移收益，取得 **`-14.3%` 回归 nRMSE（`0.8707 → 0.7459`, `p=0.0020`）** 与 **`-19.6%` 分类 Log-Loss（`0.5533 → 0.4447`, `p<1e-4`）**，全面领先缺失增强调参 GBDT 与 TabPFNv2，并将 `TF_row` 干净-缺失表征余弦距离直降 **22.4%–26.2%**。挂载 **CCMM**（**M1+CCMM / M4**）则正交解锁毫秒级单次前向零样本填补 `impute()`（较均值降低 8.2%–13.4% RMSE，单表 27–41 ms，比 MissForest 快 9–18×）。
+> 3. **关键工程陷阱与诚实负结果**：`bfloat16` 混合精度在重复均值填充下会触发严重注意力坍塌（官方冻结 TabICLv2 在 `GiveMeSomeCredit` 上 AUC 从 `0.7940` 暴跌至 `0.4417`）；类别列 `-1` 缺失编码必须避免被数值均值覆盖；两阶段“先填补再预测”在 MNAR 上系统性有害（验证 Le Morvan et al., 2021）；显式三层层次化缺失注意力（**HierAttn**）带来 `+20.3%` SDPA 延迟却未对 **M1+QueryMask15 / M1+CCMM** 提供显著漂移增益。
+> 4. **模块化阶段 B 列名语义适配器与平滑先验衰减**：冻结阶段 A，仅训练 0.69% 参数的 `all-MiniLM-L6-v2` 列名适配器并施加衰减包络 $w(N)=(1+(N/128)^2)^{-1}$，在 18 个未见数据集上显著提升极少样本 AUC（`N=16` 较阶段 A `+0.0198, p=0.0023`；`FS-64+MCAR30` 较 B0 `+0.0198, p=0.0019`），且大样本 `Full-Shot (800)` 等价无漂移（`-0.0002`, `95% CI [-0.0010, +0.0005]`）。
 
 ---
 
-## 架构设计：阶段 A（`MissTabICL`）
+## 部署选型指南
 
-阶段 A 综合了三家开源顶会模型的核心思路（**NVIDIA Kumo**、**清华 LimiX-2**、**Google TabFM**），并提出原创的**三层层次化缺失感知注意力（3-Level Hierarchical Missingness-Aware Attention）**，所有新模块均严格零初始化：
-
-```mermaid
-flowchart TB
-    X["原始表格 X + 真实缺失掩码 M"] --> B1["积木 1：零初始化 NaN-Aware 入口<br/>(Kumo 4 类真实缺失先验 + 84 层 QKV/Out/FFN LoRA)"]
-    X --> B4["积木 4（可选）：零初始化残差<br/>Fourier 频谱编码 (TabFM)"]
-    B1 --> COL["TF_col（3 层列内注意力）<br/>+ Level-1 逐头缺失 Key 偏置"]
-    B4 --> COL
-    COL --> ROW["TF_row（3 层行内注意力）<br/>+ Level-2 逐头缺失特征偏置<br/>+ 行完整度条件化"]
-    ROW --> B3["积木 3：CCMM 完形填空重建头<br/>(LimiX-2 稠密特征监督 + 零样本 impute())"]
-    ROW --> ICL["TF_icl（12 层上下文注意力）<br/>+ Level-3 样本行完整度注意力偏置"]
-    ICL --> PRED["分类 / 分位数回归头<br/>(+ 可选两阶段自填补推理)"]
-```
-
-| 模块 | 来源 / 贡献 | 核心机制 |
-|---|---|---|
-| **积木 1** | NVIDIA Kumo Tabular | 纯 PyTorch 移植 4 类真实缺失先验（`MaskRandom` / `MaskStructured`[Rows, Block, ByTarget, Censoring] / `MaskLatent` / `MaskNearEmpty`）+ 零初始化 `NaN-aware` 嵌入 + 84 层 LoRA（覆盖 Attention `Q/K/V`、`out_proj` 与 FFN；仅 ~2.5% 可训练参数）。 |
-| **积木 2** | **原创核心** | **三层层次化缺失感知注意力**（`TF_col → TF_row → TF_icl`），在列、行、样本三级注意力上注入逐头零初始化缺失偏置与行完整度统计特征。 |
-| **积木 3** | 清华 LimiX-2 | 挂载在 `tf_row.blocks[:-1]` 格子特征上的 **CCMM 完形填空重建头**，提供稠密特征监督，并解锁**零样本缺失值填补（`impute()`）**。 |
-| **积木 4** | Google TabFM | 零初始化**残差 Fourier 频谱编码**（`--use_fourier`），强化连续数值表征与特征重建精度。 |
-
-### 关键工程保障
-- **严格 FP32 推理与后训练**：规避了均值重复填充在 `bf16` 下触发的注意力数值崩溃（官方 TabICLv2 在部分数据集上也会出现如 `task363673 block_30: 0.7940 → 0.4417` 的掉点）；在 `seq_len=1024, max_features=64` 下仅占 ~3.5–4.8 GB 显存。
-- **类别 `-1` 编码保留**：数值列在预处理后还原 `NaN`，而高基数类别列保留 `-1` 序数编码并同步把完整布尔 `missing_mask` 传入模型。
-- **差分学习率与自动多任务配平**：LoRA 适配器使用 `1e-4`，零初始化新头使用 `10×`（`1e-3`），并自动配平 `ccmm_weight`（分类 `0.10` / 回归 `0.02`）。
+| 变体 | 增量体积 | 推理延迟 vs B0 (`1000×20`) | 推荐场景 |
+|---|---:|---:|---|
+| **`M1`**（LoRA + `NaN` 入口） | **2.73 MB** | `+8.0%`（合并后 `≈0%`） | 纯对称缺失最优精度 & 最低延迟 |
+| **`M1+QueryMask15`**（+15% query 掩码，无 CCMM） | **2.73 MB** | `+8.0%`（合并后 `≈0%`） | **最简、零额外参数的抗测试期缺失漂移配方** |
+| **`M1+CCMM`**（+CCMM 头，无 HierAttn） | **2.80 MB** | `+7.5%`（同会话测速） | **兼顾抗漂移与零样本 `impute()` 的低延迟统一默认方案** |
+| **`M3` / `M4`**（+HierAttn / +Fourier） | 2.81–2.86 MB | `+30.4%` / `+32.5%` | 最强连续特征零样本填补（`M4`: `-13.4%` RMSE）或注意力诊断（`M3`） |
+| **`S1_ext`**（阶段 B，列名+衰减叠加于 `m3_clf`） | 3.57 MB | `+54.1%` | 业务表极少样本冷启动（`N=16, 32`） |
 
 ---
 
-## 实验结果：分类任务（RTX 4090 云端 5,000 步正式消融）
+## 核心实验结果（36 个 TabArena 数据集，5 折交叉验证）
 
-全部 4 组消融（`M1 → M4`）均在在线 `graph_scm` 先验上训练 5,000 步（`seq_len=1024, max_features=64, batch_size=32`，84 层 QKV LoRA，严格 FP32），采用 5 折交叉验证（`n_estimators=4`）评测。
+### 1. 测试期缺失漂移（`asym_test_mcar_50`：干净训练 → 50% MCAR 测试）
 
-### 1. 全量 25 数据集 TabArena v0.1 基准（`--suite full`，ROC-AUC ↑，配对 Wilcoxon `p` 值）
+| 模型 | 增量体积 (MB) | 回归 nRMSE (↓, 11) | 分类 AUC (↑, 25) | 分类 Log-Loss (↓, 25) | 分类 Brier (↓, 25) | `TF_row` 余弦偏移 (回归/分类 ↓) |
+|---|---:|---:|---:|---:|---:|---|
+| 官方 TabICLv2 (`B0`) | 0.00 | 0.8707 | 0.7264 | 0.5533 | 0.3385 | 0.2115 / 0.2616 |
+| XGBoost-Tuned + MeanImp | — | 0.8535 | 0.7233 | 0.5334 | 0.3149 | — |
+| XGBoost-Tuned + MissAug | — | 0.7772 | 0.7444 | 0.4591 | 0.2845 | — |
+| LightGBM-Tuned + MissAug | — | 0.7776 | 0.7444 | 0.4619 | 0.2855 | — |
+| TabPFNv2（原生 NaN） | — | 0.8592 | 0.7240 | 0.5312 | 0.3260 | — |
+| *TabPFN-v3（233 MB，回归参考）* | *233* | *0.7580* | — | — | — | — |
+| Full-FT（29.2M 全参微调） | 117.0 | 0.8759 (`p=.831`) | — | — | — | 0.2126 / — |
+| `M1`（LoRA + `NaN` 入口） | 2.73 | 0.8585 | 0.7328 | 0.5408 | 0.3336 | 0.2067 / 0.2526 |
+| `M2`（+HierAttn） | 2.74 | 0.8499 | 0.7486 | 0.5033 | 0.3126 | 0.1841 / 0.2366 |
+| **`M1+QueryMask15`（无 CCMM）** | **2.73** | **0.7459 (`-14.3%`)** | **0.7660** | **0.4447 (`-19.6%`)** | **0.2805** | **0.1561 / 0.2029** |
+| **`M1+CCMM`（无 HierAttn）** | **2.80** | **0.7450 (`-14.4%`)** | 0.7652 | 0.4471 (`-19.2%`) | 0.2820 | 0.1557 / 0.2172 |
+| **`M3`（+HierAttn+CCMM, 3-seed）** | 2.81 | `0.7471 ± .0017` | **`0.7690 ± .0009`** | **`0.4373 ± .0008`** | **`0.2754 ± .0005`** | **0.1271 / 0.1768** |
 
-| 模型 | Clean（0% 缺失） | MCAR 30% | Block 30% | MNAR 截尾 30% | MNAR 标签相关 30% | 缺失平均 Δ | 零样本填补 RMSE ↓ |
-|---|---:|---:|---:|---:|---:|---:|---|
-| **官方 TabICLv2 (B0)** | **0.8378** | 0.7903 | **0.8010** | 0.7779 | 0.9726 | — | *不支持*（均值：`0.8582`） |
-| XGBoost 原生 NaN (B1) | 0.8112 (`p<.001`) | 0.7672 (`p<.001`) | 0.7740 (`p<.001`) | 0.7592 (`p=.001`) | 0.9672 (`p<.001`) | `-0.0185` | — |
-| LightGBM 原生 NaN (B2) | 0.8110 (`p<.001`) | 0.7659 (`p<.001`) | 0.7743 (`p<.001`) | 0.7605 (`p=.002`) | 0.9663 (`p<.001`) | `-0.0187` | — |
-| CatBoost 原生 NaN (B3) | 0.8184 (`p<.001`) | 0.7562 (`p<.001`) | 0.7798 (`p<.001`) | 0.7575 (`p<.001`) | 0.9686 (`p<.001`) | `-0.0199` | — |
-| `M1`（Kumo + 84 层 QKV LoRA） | 0.8371 (`p=.442`) | 0.7909 (`p=.210`) | 0.8007 (`p=.731`) | **0.7784** (`p=1.00`) | **0.9754** (`+0.0029`) | **`+0.0009`** | — |
-| `M2`（+ 三层缺失注意力） | 0.8371 (`p=.253`) | 0.7915 (`p=.113`) | 0.7993 (`p=.751`) | 0.7768 (`p=.731`) | 0.9752 (`+0.0027`) | `+0.0003` | — |
-| **`M3`（+ LimiX-2 CCMM）** | 0.8364 (`p=.096`) | **0.7948 (`+0.0045, p=.030`)** | 0.8007 (`p=.791`) | 0.7770 (`p=.353`) | 0.9722 | `+0.0007` | `0.7611` (**-11.3%**) |
-| **`M4`（+ TabFM Fourier）** | 0.8354 (`p=.148`) | 0.7927 (`p=.071`) | 0.7957 (`p=.339`) | 0.7776 (`p=.381`) | 0.9718 | `-0.0010` | **`0.7430` (-13.4%)** |
+> **因果结论**：`M1+QueryMask15`（零额外参数）与 `M1+CCMM` 在紧密 95% 配对 Bootstrap 置信区间内统计等价（回归 nRMSE `[-0.0012, +0.0031]`；分类 Log-Loss `[-0.0057, +0.0005]`），直接证明非对称 query 侧掩码才是抗漂移鲁棒性的核心原因。
 
-### 2. 低维信息密集表子集（`--suite fast`，9 个数据集 ≤10 列，ROC-AUC ↑）
+### 2. 对称缺失与分布外 Logistic MAR 泛化（11 回归数据集，nRMSE ↓）
 
-在每列特征都不可替代的低维场景下，缺失感知与 CCMM 重建优势全面放大——`M1` 与 `M3` 均在 **4/4 种缺失机制上全线超越官方 TabICLv2**：
+| 模型 | Clean | MCAR 30% | Block 30% | MNAR 截尾 | MNAR 标签相关 | 4 机制平均 Δ | 分布外 MAR 30% |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 官方 TabICLv2 (`B0`) | **0.4519** | 0.6619 | 0.6464 | 0.6017 | 0.5473 | — | 0.6387 |
+| B0 + MissInd（零训练拼接） | **0.4519** | 0.6618 | 0.6463 | 0.5986 | 0.5421 | `-0.0021` | — |
+| TabPFNv2（原生 NaN） | 0.4625 | 0.6602 | 0.6457 | 0.6118 | 0.5494 | `+0.0025` | — |
+| XGBoost / LightGBM（调参） | 0.499 / 0.500 | 0.683 / 0.686 | 0.675 / 0.676 | 0.621 / 0.620 | 0.577 / 0.579 | `+0.025 ~ +0.026` | 0.668 / 0.671 |
+| Full-FT（29.2M, 117 MB） | 0.4523 | 0.6500 (`p=.001`) | 0.6416 (`p=.010`) | 0.5973 (`p=.005`) | **0.5364** (`p=.005`) | `-0.0080` | — |
+| **`M1`（LoRA+NaN, 2.73 MB）** | 0.4528 | 0.6498 (`p=.002`) | **0.6407 (`p=.002`)** | **0.5949 (`p<.001`)** | 0.5373 (`p=.007`) | **`-0.0087`** | 0.6315 (`p=.002`) |
+| `M1+QueryMask15`（2.73 MB） | 0.4535 | 0.6490 (`p=.003`) | 0.6431 (`p=.054`) | 0.6005 (`p=.638`) | 0.5406 (`p=.148`) | `-0.0060` | — |
+| `M1+CCMM`（2.80 MB） | 0.4538 | 0.6489 (`p=.005`) | 0.6436 (`p=.054`) | 0.6008 (`p=.577`) | 0.5406 (`p=.175`) | `-0.0059` | **0.6314 (`p=.007`)** |
+| `M4`（+Fourier, 2.86 MB） | 0.4537 | **0.6483 (`p=.007`)** | 0.6413 (`p=.024`) | 0.5992 (`p=.413`) | 0.5427 (`p=.638`) | `-0.0065` | 0.6324 (`p=.005`) |
 
-| 模型（第 5,000 步） | Clean | MCAR 30% | Block 30% | MNAR 截尾 30% | MNAR 标签相关 30% | 缺失平均 Δ |
-|---|---:|---:|---:|---:|---:|---:|
-| **官方 TabICLv2 (B0)** | 0.8268 | 0.7729 | 0.7842 | 0.7651 | 0.9402 | — |
-| `M1`（Kumo + QKV LoRA） | 0.8263 | 0.7777 (`+0.0048`) | **0.7864 (`+0.0022`)** | 0.7675 (`+0.0024`) | 0.9483 (`+0.0081`) | **`+0.0044`**（4/4 全胜） |
-| `M2`（+ 三层缺失注意力） | **0.8271 (`+0.0003`)** | 0.7786 (`+0.0057`) | 0.7827 | 0.7674 (`+0.0022`) | **0.9486 (`+0.0083`)** | `+0.0037` |
-| **`M3`（+ LimiX-2 CCMM）** | 0.8254 | **0.7833 (`+0.0104`)** | 0.7849 (`+0.0007`) | **0.7681 (`+0.0029`)** | 0.9418 (`+0.0015`) | `+0.0039`（4/4 全胜） |
-| `M4`（+ TabFM Fourier） | 0.8263 | 0.7809 (`+0.0080`) | 0.7802 | 0.7659 (`+0.0007`) | 0.9426 (`+0.0024`) | `+0.0018` |
+- **两阶段“先填补再预测”在 MNAR 上全面退化**：KNNImputer (`+0.0397`)、MICE (`+0.0118`)、MissForest (`+0.0174`, 每折额外 `+1.65s`) 预处理后再喂给冻结 `B0` 均拉低 4 机制均值，而单次前向 `DeltaTabICL M1` 在全部 4 种机制上 Holm 校正显著胜出（`p_Holm ≤ 0.0068`）。
+- **6,000 行大表零重训外推**：`M1` 保持 `-0.0098` MCAR 与 `-0.0058` MNAR 标签相关优势（领先 LightGBM `-0.0558`）。
 
-### 核心研究发现
-1. **干净表零灾难性遗忘**：25 个数据集上 `M1–M4` 均无统计学显著掉点（`p = 0.096–0.442`）。
-2. **CCMM 同时驱动随机缺失预测与零样本填补**：加入 CCMM（`M3`）后，全量 25 数据集 `mcar_30` 取得**统计学显著反超（`+0.0045, p = 0.030`）**，低维表飙升 **`+0.0104`**，零样本填补 RMSE 下降 **11.3%**。
-3. **Fourier 频谱编码专精连续数值重建**：加入 TabFM Fourier（`M4`）后，零样本连续特征填补 RMSE 进一步压低至 **`0.7430`（整体 -13.4%，`openml-abalone` 暴降 -35.5%，`openml-elevators` -12.9%）**，而对离散分类边界略有过拟合，清晰印证了模块分工。
-4. **1,000 → 5,000 步单调健康收敛**：步数扫描曲线证实无过拟合（`M3` MCAR 从 `+0.0063` 稳步升至 `+0.0104`，填补 RMSE 从 `0.7798` 降至 `0.7602`）。
+### 3. 零样本填补与阶段 B 语义适配
+
+- **单次前向零样本填补 `impute()`（30% MCAR）**：`M3` / `M4` 较均值填充降低 **8.2%–13.4%** 标准化 RMSE，单表耗时 **27–41 ms**（比 MissForest 快 9–18×，且避免了 MICE 在共线性表上的数值发散）。
+- **阶段 B（`DeltaTabICL-Semantic`，39 Meta-Train → 18 完全未见数据集）**：`S1_ext`（`all-MiniLM-L6-v2` 仅列名 + 平滑衰减 $N_0=128$）在 `N=16` 上较冻结阶段 A 显著提升 `+0.0198` AUC（`p=0.0023`），在 `FS-64+MCAR30` 上达到 `0.7439`（`+0.0198, p=0.0019`, 15/18 胜；3-seed `0.7422 ± 0.0015`），且 `Full-Shot (800)` 零漂移（`0.8841` vs `0.8843`, 3-seed `0.8840 ± 0.0001`）。
 
 <p align="center">
-  <img src="results/figures/fig1_missingness_clf_full.png" width="49%" alt="25数据集全量缺失基准对比" />
-  <img src="results/figures/fig2_imputation_rmse.png" width="49%" alt="零样本缺失值填补RMSE对比" />
+  <img src="paper/figures/fig_architecture.png" width="94%" alt="DeltaTabICL 双阶段架构图" />
 </p>
-
-### 3. 可解释性分析：5,000 步后三层缺失注意力学到了什么？
-
-可视化 `m3_clf`（5,000 步）学出的 `HierMissingBias` 权重可以看到模型在 `TF_col`、`TF_row`（第 1–2 层强烈负偏置 + 逐头分工）与 `TF_icl`（后半段决策层主动降权残缺样本行）上自发涌现出清晰的物理直觉：
-
 <p align="center">
-  <img src="results/figures/fig3_hier_attn_m3_clf.png" width="88%" alt="三层缺失感知注意力偏置可视化（5000步）" />
-</p>
-
----
-
-## 实验结果：回归任务（11 个 TabArena 数据集 5,000 步全量消融 + 先填补再预测对照）
-
-### 1. 全量 11 数据集回归基准（`--suite full`，平均 nRMSE ↓，配对 Wilcoxon `p` 值）
-
-| 模型 | Clean | MCAR 30% | Block 30% | MNAR 截尾 30% | MNAR 标签相关 30% | 缺失平均 Δ |
-|---|---:|---:|---:|---:|---:|---:|
-| **官方 TabICLv2 (B0)** | **0.4519** | 0.6619 | 0.6464 | 0.6017 | 0.5473 | — |
-| XGBoost / LightGBM / CatBoost | 0.506 / 0.511 / 0.502 | 0.697 / 0.696 / 0.708 | 0.683 / 0.685 / 0.677 | 0.629 / 0.627 / 0.635 | 0.587 / 0.586 / 0.592 | `+0.034 ~ +0.039` |
-| KNNImputer + 官方 B0（两阶段） | — | 0.6761 (`p=.067`) | 0.6519 (`p=.147`) | 0.7000 (`p<.001`) | 0.5882 (`p=.032`) | `+0.0397`（`+36 ms`） |
-| MICE + 官方 B0（两阶段） | — | 0.6547 (`p=.147`) | 0.6470 (`p=.638`) | 0.6313 (`p=.032`) | 0.5715 (`p=.067`) | `+0.0118`（`+109 ms`） |
-| MissForest + 官方 B0（两阶段） | — | **0.6435** (`p=.123`) | 0.6505 (`p=.147`) | 0.6470 (`p=.014`) | 0.5858 (`p=.102`) | `+0.0174`（`+1652 ms`） |
-| **`M1`（端到端单次前向）** | 0.4528 (`p=.175`) | **0.6498 (`p=.002`)** | **0.6407 (`p=.002`)** | **0.5949 (`p<.001`)** | **0.5373 (`p=.007`)** | **`-0.0087`（4/4 `p≤.007`）** |
-| `M2`（+ 三层缺失注意力） | 0.4525 (`p=.278`) | **0.6495 (`p=.003`)** | **0.6415 (`p=.002`)** | **0.5957 (`p=.002`)** | 0.5394 (`p=.054`) | `-0.0078` |
-| `M3`（+ CCMM） | 0.4537 (`p=.175`) | **0.6490 (`p=.005`)** | 0.6441 (`p=.206`) | 0.6021 (`p=.700`) | 0.5437 (`p=.320`) | `-0.0046` |
-| **`M4`（+ Fourier 频谱）** | 0.4537 (`p=.700`) | **0.6483 (`p=.007`)** | **0.6413 (`p=.024`)** | 0.5992 (`p=.413`) | 0.5427 (`p=.638`) | `-0.0065` |
-
-> **为什么端到端完胜“先填补再预测”**：虽然 KNN/MissForest 的纯 MCAR 填补 RMSE 更低，但先填补再喂给原版 B0 会抹除 MNAR/Block 缺失信号并引入偏差，导致整体预测反而变差（`+0.0118 ~ +0.0397`，MissForest 每折还额外耗时 `1.65s`）；而端到端单次前向 `OmniTabICL M1` 在全部 4 种缺失机制上极显著胜出（`p ≤ 0.007`）且 `0 ms` 额外填补开销。在 **6,000 行大表（零重训）** 上，`M1` 同样保持 `-0.0098` MCAR 与 `-0.0058` MNAR 标签相关优势（领先 LightGBM `-0.0558`）。
-
----
-
-## 阶段 B：零样本语义理解适配器（`OmniTabICL-Semantic`）
-
-### 扩容 18 个完全未见 OpenML 数据集（39 Meta-Train → 18 Held-Out，3-Seed 稳健性）
-
-引入平滑贝叶斯先验衰减包络 $w(N) = 1 / (1 + (N/128)^2)$ 与 $N \in [16, 512]$ 对数均匀采样：
-
-| 模型（叠加在阶段 A `m3_clf` 之上） | Few-Shot 16 | Few-Shot 32 | FS-64 + MCAR 30% | Full-Shot (800) |
-|---|---:|---:|---:|---:|
-| **官方 TabICLv2 (B0)** | 0.7207 | 0.7608 | 0.7240 | **0.8843** |
-| 阶段 A (`m3_clf`) | 0.7104 (`-0.0103`) | 0.7547 (`-0.0061`) | 0.7418 (`+0.0178, p<.0001`, 18/0/0) | 0.8840 (`-0.0003, p=.64`) |
-| **`S1_ext`（列名+先验衰减, s42）** | **0.7302 (`+0.0095`)** | **0.7686 (`+0.0078`)** | **0.7439 (`+0.0198, p=.0019`, 15/0/3)** | **0.8841 (`-0.0002, p=.70`)** |
-| **`S1_ext`（3-Seed 均值 ± 标准差）** | `0.7281 ± 0.0019` | `0.7673 ± 0.0011` | **`0.7422 ± 0.0015`** | **`0.8840 ± 0.0001`** |
-
-### 原 8 个未见 TabArena 数据集通道与编码器消融
-
-官方 TabICLv2 会丢弃所有列名并把类别文本转成无意义整数。阶段 B 在 `ColEmbedding` 入口注入严格零初始化的 **`SemanticAdapter`（仅 19.7 万参数，占主干 0.69%）**，基于冻结轻量语言模型（`all-MiniLM-L6-v2` / `BAAI/bge-small-en-v1.5`）在 16 个真实 TabArena 数据集上进行**严格零泄露的跨数据集元训练**，直接在 **8 个从未见过的数据集**上评测（叠加在阶段 A `m3_clf` 之上）：
-
-| 模型（叠加在阶段 A `m3_clf` 之上） | Few-Shot 16 | Few-Shot 32 | Few-Shot 64 | FS-64 + MCAR 30% | Full-Shot (800) | 平均 Δ vs 原版 |
-|---|---:|---:|---:|---:|---:|---:|
-| **官方 TabICLv2 (B0)** | 0.6383 | 0.6768 | 0.7233 | 0.6594 | **0.8274** | — |
-| 阶段 A：`m3_clf`（5k 步，无语义） | 0.6413 (`+0.0030`) | 0.6824 (`+0.0056`) | 0.7276 (`+0.0044`) | **0.6770 (`+0.0176`)** | 0.8262 (`-0.0011`) | `+0.0059` |
-| **🏆 `S1`：MiniLM 仅列名语义** | **0.6606 (`+0.0223`)** | **0.6976 (`+0.0208`)** | **0.7329 (`+0.0096`)** | 0.6761 (`+0.0167`) | 0.8188 (`-0.0086`) | **`+0.0122`** |
-| **🏆 `S5`：MiniLM 仅列名 + 自适应门控** | 0.6590 (`+0.0207`) | 0.6972 (`+0.0204`) | 0.7316 (`+0.0083`) | **0.6785 (`+0.0191`)** | 0.8190 (`-0.0084`) | `+0.0120` |
-| `S2`：MiniLM 仅文本单元格 | 0.6434 (`+0.0051`) | 0.6887 (`+0.0119`) | 0.7157 (`-0.0076`) | 0.6625 (`+0.0031`) | 0.7722 (`-0.0551`) | `-0.0085` |
-| `S3`：MiniLM 双通道 + 自适应门控 | 0.6592 (`+0.0209`) | 0.6913 (`+0.0145`) | 0.7300 (`+0.0068`) | 0.6681 (`+0.0087`) | 0.8112 (`-0.0161`) | `+0.0069` |
-| `S4`：BGE-small 双通道 + 自适应门控 | 0.6542 (`+0.0159`) | 0.6884 (`+0.0116`) | 0.7173 (`-0.0059`) | 0.6662 (`+0.0068`) | 0.8091 (`-0.0183`) | `+0.0020` |
-
-### 阶段 B 核心消融发现
-- **列名级 Schema 语义完胜单元格文本注入（`S1` 全场第一）**：仅注入列名语义即在 8 个未见数据集上取得 **Few-Shot 16 `+0.0223`**、**Few-Shot 32 `+0.0208`**、**Few-Shot 64 `+0.0096`** 与 **FS-64+MCAR30 `+0.0167`** ROC-AUC 的全面反超，且推理速度比单元格编码快 **10×**！
-- **为什么单元格文本注入会伤及大样本（`S2` Full-Shot -0.0551）**：把 384 维稠密文本向量直接叠加到每个单元格会模糊 TabICLv2 在大样本高基数类别上的精确匹配能力；而列名级语义完全保留了单元格精确数值/类别身份。
-- **小数据元训练下 MiniLM 优于 BGE-small**：通用语义编码器 `all-MiniLM-L6-v2`（22M）比检索向 `bge-small-en-v1.5` 泛化更平滑（`+0.0069 vs +0.0020`）。
-
-<p align="center">
-  <img src="results/figures/fig5_semantic_ablation.png" width="88%" alt="阶段 B 未见数据集零样本语义与少样本消融图" />
+  <img src="paper/figures/fig_stress_and_shift.png" width="94%" alt="缺失率扫描与测试期缺失漂移对比图" />
 </p>
 
 ---
 
 ## 快速上手
 
+### 1. 安装依赖与运行全部 10 项单元测试
 ```bash
-# 1. 安装依赖
 pip install -r requirements.txt
-
-# 2. 运行 5 项端到端单元测试
 python tests/test_smoke.py
+python tests/test_semantic.py
+```
+> 首次运行会自动通过 `huggingface-hub` 拉取官方 TabICLv2 权重（`jingang/TabICL`，国内环境可设置 `export HF_ENDPOINT=https://hf-mirror.com`）。
 
-# 3. 本地单卡（8 GB）训练与评测
-python scripts/gen_prior_cache.py --task clf --n_tables 1024 --seq_len 512 --max_features 32
-python scripts/train_post.py --name m3_local_500 --task clf --steps 500 \
-  --prior_cache results/prior_cache/clf_n1024_r512_c32.pt \
-  --batch_size 8 --micro_batch_size 2 --lora_qkv
-python scripts/eval_miss.py --ckpt results/runs/m3_local_500/step-00500.pt --task clf --suite fast
+### 2. 训练阶段 A 核心配方
+```bash
+# M1（对称缺失默认方案，2.73 MB）
+python scripts/train_post.py --name m1_reg --task reg --steps 5000 \
+  --seq_len 1024 --max_features 64 --batch_size 32 --micro_batch_size 4 \
+  --lora_qkv --lr 1e-4 --new_lr_mult 10.0 --miss_prob 0.70 --no_hier_attn --no_ccmm
 
-# 4. 云端单卡（24 GB）5,000 步正式消融
-bash scripts/run_cloud_ablations.sh clf
+# M1+QueryMask15（零额外参数抗测试期漂移默认方案，2.73 MB）
+python scripts/train_post.py --name m1_qmask_reg --task reg --steps 5000 \
+  --seq_len 1024 --max_features 64 --batch_size 32 --micro_batch_size 4 \
+  --lora_qkv --lr 1e-4 --new_lr_mult 10.0 --miss_prob 0.70 \
+  --ccmm_extra_prob 0.15 --force_query_extra_mask --no_hier_attn --no_ccmm
 
-# 5. 阶段 B：语义理解适配器训练与评测（8 GB 显存，约 10 分钟）
-pip install sentence-transformers
-python scripts/train_semantic.py --name sem_s1 --init_delta results/runs/m3_clf/step-05000.pt --sem_mode col_only
-python scripts/eval_semantic.py --ckpts official S1=results/runs/sem_s1/step-00400.pt
+# M1+CCMM（低延迟抗漂移 + 零样本 impute() 统一方案，2.80 MB）
+python scripts/train_post.py --name m1c_reg --task reg --steps 5000 \
+  --seq_len 1024 --max_features 64 --batch_size 32 --micro_batch_size 4 \
+  --lora_qkv --lr 1e-4 --new_lr_mult 10.0 --miss_prob 0.70 \
+  --ccmm_extra_prob 0.15 --ccmm_weight -1 --no_hier_attn
+```
+
+### 3. 评测与复现论文图表
+```bash
+python scripts/eval_miss.py --ckpt results/runs/m1_reg/step-05000.pt --task reg --suite full --n_estimators 4
+python scripts/eval_ccmm_rep_shift.py
+python scripts/eval_mar_generalization.py
+python scripts/make_paper_figures.py
+python scripts/make_stress_figure.py
 ```
 
 ---
@@ -194,39 +128,21 @@ python scripts/eval_semantic.py --ckpts official S1=results/runs/sem_s1/step-004
 ## 仓库结构
 
 ```text
-OmniTabICL/
-├── omnitabicl/
-│   ├── model_wrapper.py        # MissTabICL 主干（积木 1–4、84 层 QKV/Out/FFN LoRA、impute()）
-│   ├── missing_prior.py        # 纯 PyTorch 版 Kumo 4 类缺失先验 + LimiX-2 完形掩码
-│   ├── semantic.py             # 阶段 B SemanticAdapter 与样本量自适应门控
-│   ├── inference.py            # 保留 NaN 的预处理与 FP32 Latin 集成推理器
-│   └── eval_data.py            # TabArena v0.1 / OpenML 评测数据加载器
-├── scripts/
-│   ├── train_post.py           # 阶段 A 持续后训练（支持在线 graph_scm 与 --prior_cache）
-│   ├── eval_miss.py            # Fast（9 分类 / 4 回归）与 Full（25 分类 / 11 回归）及填补评测
-│   ├── train_semantic.py       # 阶段 B 跨数据集元训练脚本
-│   ├── eval_semantic.py        # 阶段 B 未见 8 数据集少样本与缺失联合评测
-│   ├── eval_xgb_full.py        # XGBoost 原生 NaN 36 数据集基线评测
-│   ├── build_benchmark_suite.py# 下载并缓存 36 个 TabArena v0.1 数据集
-│   ├── gen_prior_cache.py      # 多线程本地 graph_scm 先验缓存生成器
-│   ├── compare_results.py      # 自动生成含 Wilcoxon p 值的 Markdown 对比表
-│   ├── plot_results.py         # 论文级可视化出图
-│   ├── run_local_rehearsal.py  # 本地 8 GB 显存 CRN 对照预演脚本
-│   └── run_cloud_ablations.sh  # 支持断点续跑的云端 5,000 步 M1->M4 一键消融脚本
-├── tests/
-│   └── test_smoke.py           # 5 项端到端单元测试
-└── results/                    # 基线记录、云端评测 JSON、汇总表与图表
+DeltaTabICL/
+├── deltatabicl/                 # 核心 Python 包
+│   ├── model_wrapper.py         # MissTabICL（LoRA、NaN 入口、CCMM、可选 HierAttn/Fourier、impute()）
+│   ├── missing_prior.py         # Kumo 风格 4 家族缺失先验 + 非对称 Query 侧掩码
+│   ├── semantic.py              # 阶段 B SemanticAdapter 与平滑先验衰减包络 w(N)
+│   ├── inference.py             # 保留 NaN 的预处理与严格 FP32 Latin 集成推理器
+│   └── eval_data.py             # TabArena v0.1 / OpenML 数据集加载器
+├── scripts/                     # 训练、评测、因果对照与论文出图脚本
+├── tests/                       # 10 项单元测试（Step-0 等价、梯度流、增量重载、impute()）
+├── paper/                       # TMLR / arXiv LaTeX 源码（`main.tex`、`tmlr_blind.tex`）与矢量图
+└── results/                     # JSON 评测产物、Markdown 汇总表与图表
 ```
-
----
-
-## 路线图
-
-- [x] **阶段 A（工程验证 + 云端 5,000 步正式消融）**：完成零初始化 `MissTabICL`（积木 1–4 + 84 层 QKV LoRA）、36 数据集 TabArena 评测体系、4 组 5,000 步 4090 正式消融、1k–5k 步数扫描、`-13.4%` 零样本填补与三层注意力可解释性分析。
-- [x] **阶段 B（语义理解适配器）**：完成零初始化双通道 `SemanticAdapter` 与样本量自适应门控（`omnitabicl/semantic.py`）、MiniLM vs BGE-small 对比及列/格通道消融，在 8 个未见 TabArena 数据集上取得 **Few-Shot 16 `+0.0223`** 与 **Few-Shot 32 `+0.0208`** ROC-AUC 提升。
 
 ---
 
 ## 致谢与许可
 
-基于 [TabICLv2](https://github.com/soda-inria/tabicl) 构建，架构思路参考 NVIDIA Kumo Tabular、LimiX-2 与 Google TabFM，评测基准基于 [TabArena](https://tabarena.ai/)。采用 [MIT License](LICENSE) 开源。
+基于 [TabICLv2](https://github.com/soda-inria/tabicl) 构建，评测基准基于 [TabArena](https://tabarena.ai/) 与 [OpenML-CC18](https://www.openml.org/)。采用 [MIT License](LICENSE) 开源。

@@ -1,4 +1,4 @@
-"""Fast unified evaluation for MissTabICL checkpoints across all 5 missingness regimes + Imputation.
+﻿"""Fast unified evaluation for MissTabICL checkpoints across all 5 missingness regimes + Imputation.
 
 Evaluates a saved delta checkpoint (`--ckpt results/runs/<name>/step-XXXXX.pt`) or `--official`
 using the exact same datasets, folds, and missingness seeds as `probe_missingness.py`.
@@ -28,15 +28,15 @@ for _p in (REPO_ROOT, SCRIPTS_DIR):
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
 
-from omnitabicl.eval_data import (  # noqa: E402
+from deltatabicl.eval_data import (  # noqa: E402
     load_eval_frames_clf,
     load_eval_suite,
     load_pickle_compat,
     numeric_matrix,
     resolve_repo_path,
 )
-from omnitabicl.inference import MissTabICLInferencer  # noqa: E402
-from omnitabicl.model_wrapper import MissTabICL, MissTabICLConfig  # noqa: E402
+from deltatabicl.inference import MissTabICLInferencer  # noqa: E402
+from deltatabicl.model_wrapper import MissTabICL, MissTabICLConfig  # noqa: E402
 from probe_missingness import _pos_idx, inject_missingness  # noqa: E402
 
 

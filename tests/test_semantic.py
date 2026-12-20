@@ -1,4 +1,4 @@
-"""Unit & end-to-end smoke tests for Phase B (Dual-Channel Zero-Init SemanticAdapter).
+﻿"""Unit & end-to-end smoke tests for Phase B (Dual-Channel Zero-Init SemanticAdapter).
 
 Verifies:
   1. FrozenTextEncoder (all-MiniLM-L6-v2) + extract_table_semantics on a real semantic DataFrame.
@@ -22,9 +22,9 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from omnitabicl.inference import MissTabICLInferencer
-from omnitabicl.model_wrapper import MissTabICL, MissTabICLConfig
-from omnitabicl.semantic import FrozenTextEncoder, clean_column_name, extract_table_semantics
+from deltatabicl.inference import MissTabICLInferencer
+from deltatabicl.model_wrapper import MissTabICL, MissTabICLConfig
+from deltatabicl.semantic import FrozenTextEncoder, clean_column_name, extract_table_semantics
 
 
 def main():

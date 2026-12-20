@@ -1,4 +1,4 @@
-"""Step 1 Baseline Probe: Measure how official TabICLv2 degrades under realistic missingness.
+﻿"""Step 1 Baseline Probe: Measure how official TabICLv2 degrades under realistic missingness.
 
 Compares on locally cached TabArena classification (9 datasets) & OpenML regression (4 datasets):
   1. Official TabICLv2 (uses blind SimpleImputer on numeric cols; no NaN indicator)
@@ -37,7 +37,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from tabicl import TabICLClassifier, TabICLRegressor  # noqa: E402
-from omnitabicl.eval_data import load_eval_frames_clf, load_eval_suite  # noqa: E402
+from deltatabicl.eval_data import load_eval_frames_clf, load_eval_suite  # noqa: E402
 
 OUT_DIR = REPO_ROOT / "results"
 

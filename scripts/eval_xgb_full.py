@@ -1,4 +1,4 @@
-"""Evaluate XGBoost (native NaN split learning) on the full 36-dataset TabArena benchmark suite.
+﻿"""Evaluate XGBoost (native NaN split learning) on the full 36-dataset TabArena benchmark suite.
 
 Outputs:
   - results/full_baseline_probe_clf.json (25 classification datasets x 5 missingness regimes)
@@ -27,7 +27,7 @@ for _p in (REPO_ROOT, SCRIPTS_DIR):
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
 
-from omnitabicl.eval_data import load_pickle_compat, resolve_repo_path  # noqa: E402
+from deltatabicl.eval_data import load_pickle_compat, resolve_repo_path  # noqa: E402
 from probe_missingness import _pos_idx, inject_missingness, prep_for_xgb  # noqa: E402
 
 RES_DIR = REPO_ROOT / "results"

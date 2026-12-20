@@ -1,4 +1,4 @@
-"""Generate publication-grade Figure: Missingness-Rate Sweep & Test-Time Missingness Shift
+﻿"""Generate publication-grade Figure: Missingness-Rate Sweep & Test-Time Missingness Shift
 (`paper/figures/fig_stress_and_shift.pdf` and `.png`).
 """
 
@@ -32,8 +32,8 @@ m1_reg = np.array([0.5371, 0.6498, 0.7466, 0.8502])
 m4_reg = np.array([0.5348, 0.6483, 0.7439, 0.8481])
 
 ax1.plot(rates, b0_reg, "o--", color="#64748b", lw=2.0, ms=6, label="Official TabICLv2 (B0)")
-ax1.plot(rates, m1_reg, "s-", color="#0ea5e9", lw=2.0, ms=6, label="OmniTabICL M1 (LoRA+NaN)")
-ax1.plot(rates, m4_reg, "D-", color="#7c3aed", lw=2.2, ms=6, label="OmniTabICL M4 (+CCMM+Fourier)")
+ax1.plot(rates, m1_reg, "s-", color="#0ea5e9", lw=2.0, ms=6, label="DeltaTabICL M1 (LoRA+NaN)")
+ax1.plot(rates, m4_reg, "D-", color="#7c3aed", lw=2.2, ms=6, label="DeltaTabICL M4 (+CCMM+Fourier)")
 
 # Reference Tuned XGBoost at 30/50/70%
 xgb_rates = np.array([30, 50, 70])
@@ -68,18 +68,19 @@ labels = [
     "TabICLv2\n(B0)",
     "TabPFNv2\n(Native NaN)",
     "XGB-Tuned\n+MissAug",
-    "Omni\nM1",
-    "Omni\nM2",
-    "Omni\nM3 (+CCMM)",
+    "Delta\nM1",
+    "Delta\nM2",
+    "Delta\nM1+QMask15",
+    "Delta\nM3 (+CCMM)",
 ]
-reg_asym = [0.8535, 0.8707, 0.8592, 0.7772, 0.8585, 0.8499, 0.7455]
-clf_ll = [0.5334, 0.5533, 0.5312, 0.4591, 0.5408, 0.5033, 0.4373]
+reg_asym = [0.8535, 0.8707, 0.8592, 0.7772, 0.8585, 0.8499, 0.7459, 0.7455]
+clf_ll = [0.5334, 0.5533, 0.5312, 0.4591, 0.5408, 0.5033, 0.4447, 0.4373]
 
 x = np.arange(len(labels))
 w = 0.36
 
-colors_reg = ["#94a3b8", "#64748b", "#f59e0b", "#fb7185", "#38bdf8", "#3b82f6", "#7c3aed"]
-colors_clf = ["#cbd5e1", "#94a3b8", "#fcd34d", "#fda4af", "#7dd3fc", "#93c5fd", "#a78bfa"]
+colors_reg = ["#94a3b8", "#64748b", "#f59e0b", "#fb7185", "#38bdf8", "#3b82f6", "#10b981", "#7c3aed"]
+colors_clf = ["#cbd5e1", "#94a3b8", "#fcd34d", "#fda4af", "#7dd3fc", "#93c5fd", "#6ee7b7", "#a78bfa"]
 
 bars1 = ax2.bar(x - w / 2, reg_asym, width=w, color=colors_reg, edgecolor="#1e293b", lw=0.6, label="Regression nRMSE (↓, 11 tables)")
 bars2 = ax2.bar(x + w / 2, clf_ll, width=w, color=colors_clf, edgecolor="#1e293b", lw=0.6, hatch="//", label="Classification Log-Loss (↓, 25 tables)")

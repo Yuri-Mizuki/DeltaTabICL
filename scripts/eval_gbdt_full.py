@@ -1,4 +1,4 @@
-"""Evaluate LightGBM & CatBoost (native NaN handling) on the full 36-dataset TabArena benchmark suite.
+﻿"""Evaluate LightGBM & CatBoost (native NaN handling) on the full 36-dataset TabArena benchmark suite.
 
 Uses the exact same datasets, folds, missingness regimes/seeds, and feature preprocessing as
 `eval_xgb_full.py`, and merges results into:
@@ -27,7 +27,7 @@ for _p in (REPO_ROOT, SCRIPTS_DIR):
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
 
-from omnitabicl.eval_data import load_pickle_compat, resolve_repo_path  # noqa: E402
+from deltatabicl.eval_data import load_pickle_compat, resolve_repo_path  # noqa: E402
 from probe_missingness import _pos_idx, inject_missingness, prep_for_xgb  # noqa: E402
 
 RES_DIR = REPO_ROOT / "results"

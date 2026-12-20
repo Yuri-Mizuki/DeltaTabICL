@@ -1,7 +1,7 @@
-"""Generate crisp, publication-grade vector (PDF + 300-DPI PNG) figures for the OmniTabICL paper.
+﻿"""Generate crisp, publication-grade vector (PDF + 300-DPI PNG) figures for the DeltaTabICL paper.
 
 Outputs under `paper/figures/`:
-  - fig_architecture.pdf / .png       : Dual-stage zero-init OmniTabICL architecture diagram
+  - fig_architecture.pdf / .png       : Dual-stage zero-init DeltaTabICL architecture diagram
   - fig_reg_and_sem.pdf  / .png       : 2-panel key results (11-dataset Regression + 18-dataset Phase B, all 5 regimes)
   - fig_hier_attn_heatmaps.pdf / .png : True per-layer x per-head heatmaps of learned 3-level missingness biases
   - fig_step_sweep.pdf / .png         : 1k -> 5k continual post-training convergence curves (Appendix)
@@ -190,8 +190,8 @@ def make_reg_and_sem_figure():
         (lgb_lbl, [lgb_src[r]["mean_nrmse"] for r in regimes], "#cbd5e1"),
         ("CatBoost", [gbdt_reg["catboost"][r]["mean_nrmse"] for r in regimes], "#64748b"),
         ("TabICLv2 (B0)", [b0_reg[r]["mean_nrmse"] for r in regimes], "#3b82f6"),
-        ("OmniTabICL M1", [m1_reg[r]["mean_nrmse"] for r in regimes], "#16a34a"),
-        ("OmniTabICL M4", [m4_reg[r]["mean_nrmse"] for r in regimes], "#7c3aed"),
+        ("DeltaTabICL M1", [m1_reg[r]["mean_nrmse"] for r in regimes], "#16a34a"),
+        ("DeltaTabICL M4", [m4_reg[r]["mean_nrmse"] for r in regimes], "#7c3aed"),
     ]
     offsets = np.linspace(-2.5 * w, 2.5 * w, len(series_a))
     for (lbl, vals, col), off in zip(series_a, offsets):

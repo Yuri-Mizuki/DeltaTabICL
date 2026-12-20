@@ -1,4 +1,4 @@
-"""Evaluate Official TabICLv2 (B0) + Missingness Indicator Augmentation (B0 + MissInd).
+﻿"""Evaluate Official TabICLv2 (B0) + Missingness Indicator Augmentation (B0 + MissInd).
 
 Appends binary missingness indicator columns (fit strictly on each fold's training split,
 matching sklearn's MissingIndicator(features='missing-only')) to the input table before
@@ -30,9 +30,9 @@ for _p in (REPO_ROOT, SCRIPTS_DIR):
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
 
-from omnitabicl.eval_data import load_pickle_compat, resolve_repo_path  # noqa: E402
-from omnitabicl.inference import MissTabICLInferencer  # noqa: E402
-from omnitabicl.model_wrapper import MissTabICL, MissTabICLConfig  # noqa: E402
+from deltatabicl.eval_data import load_pickle_compat, resolve_repo_path  # noqa: E402
+from deltatabicl.inference import MissTabICLInferencer  # noqa: E402
+from deltatabicl.model_wrapper import MissTabICL, MissTabICLConfig  # noqa: E402
 from probe_missingness import _pos_idx, inject_missingness  # noqa: E402
 
 RES_DIR = REPO_ROOT / "results"

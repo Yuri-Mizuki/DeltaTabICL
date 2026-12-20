@@ -31,5 +31,14 @@ results/runs/**/*.ckpt
 *.log
 wandb/
 
-# Cloud run bundles
+# Cloud run bundles & raw downloads
 omnitabicl_cloud.tar.gz
+p0_cloud_bundle.tar.gz
+results/p0_part1_3arms/
+results/tmlr_results_*/
+
+# LaTeX build artifacts
+paper/*.aux
+paper/*.blg
+paper/*.out
+paper/tmlr_blind.bbl

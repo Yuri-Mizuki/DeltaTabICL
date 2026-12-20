@@ -47,11 +47,13 @@ class TabData:
 
 
 class _CompatUnpickler(pickle.Unpickler):
-    """Allows loading legacy `.pkl` caches saved when `TabData` lived in top-level `eval_data`."""
+    """Allows loading legacy `.pkl` caches saved under `eval_data` or `omnitabicl`."""
 
     def find_class(self, module: str, name: str):
         if module == "eval_data" and name == "TabData":
             return TabData
+        if module == "omnitabicl" or module.startswith("omnitabicl."):
+            module = "deltatabicl" + module[len("omnitabicl"):]
         return super().find_class(module, name)
 
 

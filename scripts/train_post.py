@@ -1,4 +1,4 @@
-"""Parameter-efficient continual post-training for MissTabICL.
+﻿"""Parameter-efficient continual post-training for MissTabICL.
 
 Loads official TabICLv2 (28M) weights and performs targeted post-training with:
   - Kumo 4-family missingness injection (mixed with clean tables to prevent catastrophic forgetting)
@@ -39,8 +39,8 @@ from torch.utils.data import DataLoader
 from tabicl.prior._dataset import PriorDataset
 from tabicl.prior.graph_lib._config import PriorConfig
 
-from omnitabicl.missing_prior import inject_batch_missingness
-from omnitabicl.model_wrapper import MissTabICL, MissTabICLConfig, compute_ccmm_loss
+from deltatabicl.missing_prior import inject_batch_missingness
+from deltatabicl.model_wrapper import MissTabICL, MissTabICLConfig, compute_ccmm_loss
 
 
 def seed_everything(seed: int) -> None:
@@ -181,6 +181,8 @@ def main():
     # Missingness & loss hyperparameters
     ap.add_argument("--miss_prob", type=float, default=0.65, help="Fraction of tables receiving Kumo missingness")
     ap.add_argument("--ccmm_extra_prob", type=float, default=0.15)
+    ap.add_argument("--force_query_extra_mask", action="store_true", help="Apply ccmm_extra_prob to query rows even when --no_ccmm is set (causal control)")
+    ap.add_argument("--mcar_only", action="store_true", help="Use MCAR-only missingness prior instead of 4-family prior (prior ablation)")
     ap.add_argument("--ccmm_weight", type=float, default=-1.0, help="CCMM loss weight (-1 = auto: 0.10 for clf, 0.02 for reg — avoids gradient interference)")
     ap.add_argument("--lr", type=float, default=1e-4, help="Base LR for LoRA / backbone")
     ap.add_argument("--new_lr_mult", type=float, default=8.0, help="LR multiplier for new zero-init missingness/CCMM heads")
@@ -290,8 +292,9 @@ def main():
                 d,
                 train_size=train_size,
                 apply_prob=args.miss_prob,
-                ccmm_extra_prob=args.ccmm_extra_prob if cfg.use_ccmm else 0.0,
+                ccmm_extra_prob=args.ccmm_extra_prob if (cfg.use_ccmm or args.force_query_extra_mask) else 0.0,
                 regression=(args.task == "reg"),
+                mcar_only=args.mcar_only,
                 gen=miss_gen,
             )
 

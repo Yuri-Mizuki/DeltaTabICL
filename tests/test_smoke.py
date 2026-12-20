@@ -1,4 +1,4 @@
-"""Unit & smoke tests for MissTabICL (Blocks 1-4).
+﻿"""Unit & smoke tests for MissTabICL (Blocks 1-4).
 
 Verifies:
   1. Kumo 4-family missingness injector produces valid masks (no all-NaN rows/cols, target untouched).
@@ -20,8 +20,8 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from omnitabicl.missing_prior import inject_batch_missingness
-from omnitabicl.model_wrapper import (
+from deltatabicl.missing_prior import inject_batch_missingness
+from deltatabicl.model_wrapper import (
     MissTabICL,
     MissTabICLConfig,
     compute_ccmm_loss,

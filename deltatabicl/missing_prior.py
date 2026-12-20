@@ -227,6 +227,7 @@ def inject_batch_missingness(
     apply_prob: float = 0.65,
     ccmm_extra_prob: float = 0.15,
     regression: bool = False,
+    mcar_only: bool = False,
     gen: Optional[torch.Generator] = None,
 ) -> Tuple[Tensor, Tensor, Tensor]:
     """Inject Kumo-style missingness into a batch of tables `(B, T, H)`.
@@ -276,28 +277,31 @@ def inject_batch_missingness(
         Xb = X[b, :, :active_c]
         yb = y[b]
 
-        # Sample one of the 4 Kumo missingness families:
+        # Sample one of the 4 Kumo missingness families (or MCAR-only for prior ablation):
         # 0: Random (25%), 1: Structured (40%: Rows/Block/ByTarget/Censoring), 2: Latent (25%), 3: NearEmpty (10%)
-        u = float(torch.rand((), generator=gen).item())
-        if u < 0.25:
+        if mcar_only:
             m = mask_random(Xb, rate_range=(0.05, 0.45), gen=gen)
-        elif u < 0.65:
-            sub = float(torch.rand((), generator=gen).item())
-            if sub < 0.22:
-                m = mask_rows(Xb, gen=gen)
-            elif sub < 0.48:
-                m = mask_block(Xb, gen=gen)
-            elif sub < 0.72:
-                m = mask_by_target(Xb, yb, regression=regression, gen=gen)
-            else:
-                m = mask_censoring(Xb, gen=gen)
-            # 50% chance to also layer censoring (mirrors Kumo MaskStructured)
-            if sub < 0.72 and float(torch.rand((), generator=gen).item()) < 0.35:
-                m = m | mask_censoring(Xb, gen=gen)
-        elif u < 0.90:
-            m = mask_latent(Xb, gen=gen)
         else:
-            m = mask_near_empty(Xb, gen=gen)
+            u = float(torch.rand((), generator=gen).item())
+            if u < 0.25:
+                m = mask_random(Xb, rate_range=(0.05, 0.45), gen=gen)
+            elif u < 0.65:
+                sub = float(torch.rand((), generator=gen).item())
+                if sub < 0.22:
+                    m = mask_rows(Xb, gen=gen)
+                elif sub < 0.48:
+                    m = mask_block(Xb, gen=gen)
+                elif sub < 0.72:
+                    m = mask_by_target(Xb, yb, regression=regression, gen=gen)
+                else:
+                    m = mask_censoring(Xb, gen=gen)
+                # 50% chance to also layer censoring (mirrors Kumo MaskStructured)
+                if sub < 0.72 and float(torch.rand((), generator=gen).item()) < 0.35:
+                    m = m | mask_censoring(Xb, gen=gen)
+            elif u < 0.90:
+                m = mask_latent(Xb, gen=gen)
+            else:
+                m = mask_near_empty(Xb, gen=gen)
 
         # Optional extra query-row cell/column masking for LimiX-2 CCMM dense supervision
         if ccmm_extra_prob > 0.0 and train_size < T:

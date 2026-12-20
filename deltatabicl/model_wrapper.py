@@ -1,4 +1,4 @@
-"""MissTabICL: Weight-compatible architectural upgrade on top of official TabICLv2 (28M).
+﻿"""MissTabICL: Weight-compatible architectural upgrade on top of official TabICLv2 (28M).
 
 Synthesizes 4 frontier tabular foundation models + an original 3-level missingness-aware attention:
   - Block 1 (Kumo):   Zero-init NaN-aware cell embedding (`nan_lin`) + context-only nanmean imputation + LoRA
@@ -28,7 +28,7 @@ from torch.utils.checkpoint import checkpoint
 from tabicl._model.tabicl import TabICL
 from tabicl._model.layers import MultiheadAttentionBlock
 
-from omnitabicl.semantic import SemanticAdapter, group_semantic_tensors
+from deltatabicl.semantic import SemanticAdapter, group_semantic_tensors
 
 
 # ---------------------------------------------------------------------------

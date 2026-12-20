@@ -1,4 +1,4 @@
-"""Held-Out Zero-Shot Semantic & Few-Shot Evaluator for Phase B (OmniTabICL-Semantic).
+﻿"""Held-Out Zero-Shot Semantic & Few-Shot Evaluator for Phase B (OmniTabICL-Semantic).
 
 Evaluates strictly on the 8 COMPLETELY UNSEEN TabArena semantic datasets
 (`HELD_OUT_SEMANTIC_TEST`) across 4 challenging regimes:
@@ -31,10 +31,10 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from omnitabicl.eval_data import load_pickle_compat, resolve_repo_path  # noqa: E402
-from omnitabicl.inference import MissTabICLInferencer  # noqa: E402
-from omnitabicl.model_wrapper import MissTabICL, MissTabICLConfig  # noqa: E402
-from omnitabicl.semantic import FrozenTextEncoder  # noqa: E402
+from deltatabicl.eval_data import load_pickle_compat, resolve_repo_path  # noqa: E402
+from deltatabicl.inference import MissTabICLInferencer  # noqa: E402
+from deltatabicl.model_wrapper import MissTabICL, MissTabICLConfig  # noqa: E402
+from deltatabicl.semantic import FrozenTextEncoder  # noqa: E402
 from scripts.train_semantic import HELD_OUT_SEMANTIC_TEST  # noqa: E402
 
 

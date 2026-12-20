@@ -1,4 +1,4 @@
-"""Evaluate Tuned XGBoost & Tuned LightGBM on the stress-test regimes
+﻿"""Evaluate Tuned XGBoost & Tuned LightGBM on the stress-test regimes
 (mcar_50, mcar_70, asym_test_mcar_50) using the exact same folds, seeds,
 and leak-free per-fold HPO as `eval_gbdt_tuned.py` and `eval_stress_probe.py`.
 
@@ -25,7 +25,7 @@ for _p in (REPO_ROOT, SCRIPTS_DIR):
 
 from eval_gbdt_tuned import _fit_predict_tuned  # noqa: E402
 from eval_stress_probe import inject_stress, multiclass_brier, safe_wilcoxon  # noqa: E402
-from omnitabicl.eval_data import load_pickle_compat, resolve_repo_path  # noqa: E402
+from deltatabicl.eval_data import load_pickle_compat, resolve_repo_path  # noqa: E402
 from probe_missingness import _pos_idx, prep_for_xgb  # noqa: E402
 
 

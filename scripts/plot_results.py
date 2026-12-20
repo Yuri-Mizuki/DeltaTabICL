@@ -1,4 +1,4 @@
-"""Generate publication-grade figures for MissTabICL (GitHub README, technical report & resume).
+﻿"""Generate publication-grade figures for MissTabICL (GitHub README, technical report & resume).
 
 Produces up to 4 clean figures under `results/figures/`:
   1. fig1_missingness_{task}_{suite}.png : Grouped comparison across all 5 missingness regimes
@@ -145,7 +145,7 @@ def plot_imputation_rmse():
     all_series = [("Mean Imputation (Baseline)", base_vals + [float(np.mean(base_vals))])]
     for rname, imp in by_run.items():
         vals = [p["ccmm_rmse"] for p in imp["per_dataset"]]
-        all_series.append((f"OmniTabICL ({rname})", vals + [float(np.mean(vals))]))
+        all_series.append((f"DeltaTabICL ({rname})", vals + [float(np.mean(vals))]))
 
     for i, (lbl, vals) in enumerate(all_series):
         off = (i - (n - 1) / 2.0) * w
@@ -286,6 +286,7 @@ def plot_semantic_ablation():
     fig.tight_layout()
     out = FIG_DIR / "fig5_semantic_ablation.png"
     fig.savefig(out, bbox_inches="tight")
+    fig.savefig(FIG_DIR / "fig5_semantic_ablation.pdf", bbox_inches="tight")
     plt.close(fig)
     return out
 

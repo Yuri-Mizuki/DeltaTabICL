@@ -1,4 +1,4 @@
-"""Evaluate TabPFNv2 (native NaN handling, ModelVersion.V2, n_estimators=4)
+﻿"""Evaluate TabPFNv2 (native NaN handling, ModelVersion.V2, n_estimators=4)
 on the full 36-dataset TabArena benchmark suite (11 regression + 25 classification)
 across all 5 symmetric regimes + `asym_test_mcar_50` (Train Clean -> Test 50% MCAR).
 
@@ -30,7 +30,7 @@ for _p in (REPO_ROOT, SCRIPTS_DIR):
         sys.path.insert(0, str(_p))
 
 from eval_stress_probe import inject_stress, multiclass_brier, safe_wilcoxon  # noqa: E402
-from omnitabicl.eval_data import load_pickle_compat, resolve_repo_path  # noqa: E402
+from deltatabicl.eval_data import load_pickle_compat, resolve_repo_path  # noqa: E402
 from probe_missingness import _pos_idx, inject_missingness  # noqa: E402
 
 warnings.filterwarnings("ignore")

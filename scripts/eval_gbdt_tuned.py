@@ -1,4 +1,4 @@
-"""Evaluate Tuned LightGBM and Tuned XGBoost (native NaN handling, leak-free per-fold HPO)
+﻿"""Evaluate Tuned LightGBM and Tuned XGBoost (native NaN handling, leak-free per-fold HPO)
 on the full 36-dataset TabArena benchmark suite (11 regression + 25 classification).
 
 For each outer CV fold, performs leak-free hyperparameter tuning over 12 diverse configs
@@ -30,7 +30,7 @@ for _p in (REPO_ROOT, SCRIPTS_DIR):
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
 
-from omnitabicl.eval_data import load_pickle_compat, resolve_repo_path  # noqa: E402
+from deltatabicl.eval_data import load_pickle_compat, resolve_repo_path  # noqa: E402
 from probe_missingness import _pos_idx, inject_missingness, prep_for_xgb  # noqa: E402
 
 RES_DIR = REPO_ROOT / "results"

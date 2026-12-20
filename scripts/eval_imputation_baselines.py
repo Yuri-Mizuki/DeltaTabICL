@@ -1,4 +1,4 @@
-"""Evaluate zero-shot CCMM imputation (M3 / M4) against strong classical imputation baselines:
+﻿"""Evaluate zero-shot CCMM imputation (M3 / M4) against strong classical imputation baselines:
   - Mean Imputation (standardized 0.0)
   - KNNImputer (k=5)
   - IterativeImputer (MICE / BayesianRidge)
@@ -34,14 +34,14 @@ for _p in (REPO_ROOT, SCRIPTS_DIR):
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
 
-from omnitabicl.eval_data import (  # noqa: E402
+from deltatabicl.eval_data import (  # noqa: E402
     load_eval_suite,
     load_pickle_compat,
     numeric_matrix,
     resolve_repo_path,
 )
-from omnitabicl.inference import MissTabICLInferencer  # noqa: E402
-from omnitabicl.model_wrapper import MissTabICL  # noqa: E402
+from deltatabicl.inference import MissTabICLInferencer  # noqa: E402
+from deltatabicl.model_wrapper import MissTabICL  # noqa: E402
 
 RES_DIR = REPO_ROOT / "results"
 

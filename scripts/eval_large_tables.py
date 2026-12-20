@@ -1,4 +1,4 @@
-"""Evaluate generalization to larger tables (5,000-6,000 rows, 5-6x larger than r1000 benchmark)
+﻿"""Evaluate generalization to larger tables (5,000-6,000 rows, 5-6x larger than r1000 benchmark)
 with ZERO retraining on RTX 4060 (strict FP32).
 
 Evaluates 6 real-world OpenML datasets (3 large regression + 3 large classification) at up to
@@ -34,9 +34,9 @@ for _p in (REPO_ROOT, SCRIPTS_DIR):
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
 
-from omnitabicl.eval_data import _subsample  # noqa: E402
-from omnitabicl.inference import MissTabICLInferencer  # noqa: E402
-from omnitabicl.model_wrapper import MissTabICL, MissTabICLConfig  # noqa: E402
+from deltatabicl.eval_data import _subsample  # noqa: E402
+from deltatabicl.inference import MissTabICLInferencer  # noqa: E402
+from deltatabicl.model_wrapper import MissTabICL, MissTabICLConfig  # noqa: E402
 from probe_missingness import _pos_idx, inject_missingness, prep_for_xgb  # noqa: E402
 
 RES_DIR = REPO_ROOT / "results"

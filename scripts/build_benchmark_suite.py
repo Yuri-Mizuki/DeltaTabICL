@@ -1,4 +1,4 @@
-"""Build a resume-grade 30+ dataset benchmark suite from TabArena v0.1 (classification + regression).
+﻿"""Build a resume-grade 30+ dataset benchmark suite from TabArena v0.1 (classification + regression).
 
 Unlike `lite/eval_data.py` (which capped at <=10 features and only kept 9 clf datasets),
 this script pulls up to 25-30 classification tasks and 10-15 regression tasks directly from
@@ -28,7 +28,7 @@ from sklearn.preprocessing import LabelEncoder
 REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
-from omnitabicl.eval_data import TABARENA_TASK_IDS, TabData, _subsample  # noqa: E402
+from deltatabicl.eval_data import TABARENA_TASK_IDS, TabData, _subsample  # noqa: E402
 
 OUT_DIR = REPO_ROOT / "results" / "benchmark_cache"
 

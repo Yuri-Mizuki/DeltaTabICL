@@ -1,4 +1,4 @@
-"""Benchmark inference latency (ms), GPU peak VRAM (MB), and delta checkpoint size (MB)
+﻿"""Benchmark inference latency (ms), GPU peak VRAM (MB), and delta checkpoint size (MB)
 on RTX 4060 (strict FP32) across Official TabICLv2 (B0), OmniTabICL M1-M4, S1 (MiniLM Col-Only),
 and GBDT baselines (XGBoost, LightGBM, CatBoost).
 
@@ -25,9 +25,9 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from omnitabicl.inference import MissTabICLInferencer  # noqa: E402
-from omnitabicl.model_wrapper import MissTabICL, MissTabICLConfig  # noqa: E402
-from omnitabicl.semantic import FrozenTextEncoder  # noqa: E402
+from deltatabicl.inference import MissTabICLInferencer  # noqa: E402
+from deltatabicl.model_wrapper import MissTabICL, MissTabICLConfig  # noqa: E402
+from deltatabicl.semantic import FrozenTextEncoder  # noqa: E402
 
 RES_DIR = REPO_ROOT / "results"
 
