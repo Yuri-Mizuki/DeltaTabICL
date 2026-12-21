@@ -77,8 +77,8 @@ def make_architecture_figure():
                                  boxstyle="round,pad=0.06,rounding_size=0.12",
                                  facecolor="#f8fafc", edgecolor="#3b82f6", linewidth=1.2, linestyle="--")
     ax.add_patch(p_a)
-    ax.text(2.30, 4.48, "Phase A: MissTabICL (Online 4-Family Priors, LoRA across 84 Linear Projections, ~2.8 MB, FP32)",
-            fontsize=8.5, fontweight="bold", color="#1d4ed8", va="top")
+    ax.text(2.30, 4.48, "Phase A: Missingness Adaptation (4-Family Priors, LoRA-84, QueryMask15, 2.73–2.86 MB, FP32)",
+            fontsize=8.3, fontweight="bold", color="#1d4ed8", va="top")
 
     # Phase B container
     p_b = patches.FancyBboxPatch((2.15, 0.12), 5.35, 1.32,
@@ -95,7 +95,7 @@ def make_architecture_figure():
 
     # Phase A modules
     box(2.35, 2.40, 1.85, 1.60, "ColEmbedding +",
-        "Zero-Init NaN Lin\nResidual Fourier (M4)\nLoRA (r=8, QKV+FFN)\nL1 HierBias (TF_col)",
+        "Zero-Init NaN Lin (M1)\n+15% QueryMask (QM15)\nLoRA (r=8, QKV+FFN)\nOpt. L1 Bias / Fourier",
         fc="#dbeafe", ec="#2563eb")
     box(4.55, 2.40, 1.85, 1.60, "RowInteractor",
         "Frozen TabICLv2\n+ LoRA (r=8, QKV+FFN)\nL2 HierBias (TF_row)\nCell Tokens (TF_row[:-1])",
@@ -108,9 +108,9 @@ def make_architecture_figure():
     box(8.85, 2.92, 1.38, 1.02, "Prediction",
         "Clf Logits /\nReg Quantiles\n(1-Pass)",
         fc="#dcfce7", ec="#16a34a", title_color="#166534")
-    box(6.75, 1.98, 1.75, 0.72, "CCMM Head (M3/M4)",
+    box(6.75, 1.98, 1.75, 0.72, "Opt. CCMM (M1+CCMM/M3)",
         "Zero-Shot impute()",
-        fc="#ede9fe", ec="#7c3aed", title_color="#5b21b6", fontsize=7.8)
+        fc="#ede9fe", ec="#7c3aed", title_color="#5b21b6", fontsize=7.4)
     box(8.85, 1.98, 1.38, 0.72, "Imputed X",
         "1-Pass (-11~13%\nRMSE vs Mean)",
         fc="#ede9fe", ec="#7c3aed", title_color="#5b21b6", fontsize=7.5)
@@ -124,8 +124,8 @@ def make_architecture_figure():
         fc="#fde68a", ec="#b45309", title_color="#92400e", fontsize=7.8)
 
     # Callout badge
-    box(7.75, 0.24, 2.65, 1.08, "Step-0 Exact Equivalence",
-        "All new branches zero-initialized\nClf/Reg diff < 2.3e-5 | Sem diff = 0.0\nTotal Delta: 2.81-3.57 MB",
+    box(7.75, 0.24, 2.65, 1.08, "Step-0 Numerical Equivalence",
+        "All new branches zero-initialized\nClf/Reg diff <= 2.3e-5 | Sem diff = 0.0\nTotal Delta: 2.73-3.57 MB",
         fc="#f0fdf4", ec="#15803d", title_color="#166534", fontsize=7.8)
 
     # Main flow arrows
