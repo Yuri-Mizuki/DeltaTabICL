@@ -147,7 +147,7 @@ To test whether explicit structural biases or high-frequency numerical features 
 In Phase~B, we freeze both the 28M TabICLv2 backbone and all Phase~A parameters, training \emph{only} a lightweight \texttt{SemanticAdapter} (197K parameters, 0.69\% of backbone). Given column names $\mathcal{C}$, we normalize identifiers (splitting camelCase and underscores), filter anonymous names (\texttt{V1}, \texttt{x3}, \texttt{col\_0}), and encode unique strings with a frozen \texttt{all-MiniLM-L6-v2} encoder \citep{reimers2019sentencebert} ($\mathbf{e}_j \in \mathbb{R}^{384}$, L2-normalized and cached). Grouped column embeddings $\mathbf{E}_g \in \mathbb{R}^{g \times 384}$ pass through a bottleneck MLP with a zero-initialized output projection $\mathbf{W}_{\text{sem}}$ and are injected residually into \texttt{ColEmbedding}.
 
 \paragraph{Context-Size Prior Decay.}
-Semantic column priors are most helpful when labeled context $N$ is small ($N \in \{16, 32, 64\}$), whereas at large $N$ ($N=800$) statistical ICL already dominates and fixed-strength semantic residuals can induce full-shot drift ($-0.0086$ AUC in our ablation; Figure~\ref{fig:ablation_sem}). Motivated by Bayesian posterior concentration---where prior influence shrinks as sample size grows---we modulate the semantic residual by an analytical decay envelope:
+Semantic column priors are most helpful when labeled context $N$ is small ($N \in \{16, 32, 64\}$), whereas at large $N$ ($N=800$) statistical ICL already dominates and fixed-strength semantic residuals can induce full-shot drift ($-0.0086$ AUC in our pre-decay ablation). Motivated by Bayesian posterior concentration---where prior influence shrinks as sample size grows---we modulate the semantic residual by an analytical decay envelope:
 \begin{equation}
     w(N) = \frac{1}{1 + (N / N_0)^2}, \qquad \Delta\mathbf{h}^{\text{sem}}_g(N) = w(N) \cdot g_{\text{ctx}}(N) \cdot \mathbf{W}_{\text{sem}}\big(\text{MLP}(\mathbf{E}_g)\big),
     \label{eq:decay}
@@ -168,25 +168,28 @@ We pre-define three primary endpoints: (i)~symmetric missingness regression nRMS
 
 \begin{table}[t]
 \centering
-\caption{\textbf{Summary of Model Variants and Shorthand Used Throughout Experiments.} Except for the \textbf{Full-FT} control, all DeltaTabICL variants freeze the 28M TabICLv2 backbone (\textbf{B0}) and store only compact delta weights.}
+\caption{\textbf{Summary of Model Variants and Shorthand Used Throughout Experiments.} Top: recommended core recipes covering symmetric missingness, test-time shift, zero-shot imputation, and schema semantics. Bottom: ablation controls and extensions evaluated to isolate individual mechanisms. Except for \textbf{Full-FT}, all variants freeze the 28M TabICLv2 backbone (\textbf{B0}) and store only compact delta weights.}
 \label{tab:variants}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{llcc}
 \toprule
 \textbf{Variant} & \textbf{Active Modules / Training Signal} & \textbf{Delta (MB)} & \textbf{Latency vs.\ B0 (1000$\times$20)} \\
 \midrule
+\multicolumn{4}{l}{\emph{Recommended Core Recipes:}} \\
 \textbf{B0} & Frozen Official TabICLv2 (28M backbone, $E{=}4$) & 0.00 & --- \\
-\textbf{Full-FT} & Full 29.2M backbone fine-tuning + \texttt{NaN}-entry (no LoRA; LR $2\times 10^{-5}$, reg.\ control) & 117.0 & $\approx 0\%$ \\
-\textbf{M0} & Rank-8 LoRA (84 linear layers) on 4-family prior; no \texttt{NaN}-entry (reg.\ control) & 2.73 & $+8.0\%$ \\
-\textbf{M1} & Core PEFT: Rank-8 LoRA + zero-init \texttt{NaN}-entry (fastest symmetric-accuracy default) & 2.73 & $+8.0\%$ ($\approx 0\%$ merged) \\
-\textbf{M1+QueryMask15} & M1 + 15\% extra random mask on query rows only (no CCMM head; causal shift default) & 2.73 & $+8.0\%$ ($\approx 0\%$ merged) \\
-\textbf{M2} & M1 + 3-level \texttt{HierMissingBias} (ablated extension; exits FlashAttention fast path) & 2.74 & $+29.9\%$ ($+20.3\%$ vs.\ M1) \\
+\textbf{M1} & Core PEFT: Rank-8 LoRA + zero-init \texttt{NaN}-entry (symmetric-missingness default) & 2.73 & $+8.0\%$ ($\approx +3\%$ merged) \\
+\textbf{M1+QueryMask15} & M1 + 15\% extra random mask on query rows only (zero-param test-time shift default) & 2.73 & $+8.0\%$ ($\approx +3\%$ merged) \\
 \textbf{M1+CCMM} & M1+QueryMask15 + CCMM head (low-latency unified shift + zero-shot \texttt{impute()} default) & 2.80 & $+7.5\%$ (same-session) \\
-\textbf{M3} & M2 + QueryMask15 + CCMM (evaluated across 3 seeds on both tasks) & 2.81 & $+30.4\%$ \\
-\textbf{M4} & M3 + Residual Fourier numerical encoding ($F{=}16$ frequencies; best continuous \texttt{impute()}) & 2.86 & $+32.5\%$ \\
-\texttt{si7} & 2-pass self-imputation inference (blending CCMM imputation with weight $\alpha{=}0.7$) & --- & $\sim 2\times$ 1-pass \\
 \texttt{S1\_ext\_B0} & Phase~B only: Frozen official B0 + \texttt{SemanticAdapter} (MiniLM col-only + decay $N_0{=}128$) & 0.76 & --- \\
-\texttt{S1\_ext} / \texttt{S5\_ext} & Phase~A+B: Frozen \texttt{m3\_clf} + \texttt{SemanticAdapter} (MiniLM col-only + decay $N_0{=}128$; \texttt{S5\_ext} adds gate) & 3.57 & $+54.1\%$ \\
+\texttt{S1\_ext} & Phase~A+B: Frozen \texttt{m3\_clf} + \texttt{SemanticAdapter} (MiniLM col-only + decay $N_0{=}128$) & 3.57 & $+54.1\%$ \\
+\midrule
+\multicolumn{4}{l}{\emph{Ablation Controls \& Architectural Extensions:}} \\
+Full-FT & Full 29.2M backbone fine-tuning + \texttt{NaN}-entry (no LoRA; LR $2\times 10^{-5}$, reg.\ control) & 117.0 & $\approx 0\%$ \\
+M0 & Rank-8 LoRA (84 linear layers) on 4-family prior; no \texttt{NaN}-entry (reg.\ control) & 2.73 & $+8.0\%$ \\
+M2 & M1 + 3-level \texttt{HierMissingBias} (exits FlashAttention fast path) & 2.74 & $+29.9\%$ ($+20.3\%$ vs.\ M1) \\
+M3 & M2 + QueryMask15 + CCMM (evaluated across 3 seeds on both tasks) & 2.81 & $+30.4\%$ \\
+M4 & M3 + Residual Fourier numerical encoding ($F{=}16$ frequencies; best continuous \texttt{impute()}) & 2.86 & $+32.5\%$ \\
+\texttt{si7} & 2-pass self-imputation inference (blending CCMM imputation with weight $\alpha{=}0.7$) & --- & $\sim 2\times$ 1-pass \\
 \bottomrule
 \end{tabular}}
 \end{table}
@@ -195,7 +198,7 @@ We pre-define three primary endpoints: (i)~symmetric missingness regression nRMS
 We evaluate standardized numeric reconstruction RMSE ($\downarrow$) under 30\% MCAR test-set masking (70/30 split, train-fit standardization clipped to $[-4, 4]$) on both a 4-dataset OpenML numeric suite and all 11 TabArena regression datasets, comparing single-forward CCMM (M3, M4) against Mean Imputation, KNNImputer ($k=5$), bounded IterativeImputer (MICE), and bounded MissForest (ExtraTrees).
 
 \paragraph{Phase B Semantic Benchmark (39 Meta-Train / 18 Held-Out).}
-To test cross-dataset semantic generalization without schema leakage, we construct an extended OpenML benchmark (combining TabArena and OpenML-CC18 \citep{bischl2021openmlcc18}, filtered to $\ge 60\%$ meaningful column names and deduplicated by dataset ID, normalized name, and column schema): 39 Meta-Train datasets and 18 strictly unseen Held-Out test datasets (the 8 original TabArena held-out tables plus 10 new OpenML tables; Appendix~\ref{app:datasets}). We train \texttt{S1\_ext} (column-only + decay $N_0=128$) and \texttt{S5\_ext} (column-only + adaptive gate + decay) on top of frozen 5,000-step \texttt{m3\_clf} for 600 steps ($\sim$12 min on a laptop RTX 4060 8\,GB) and evaluate across five regimes (\texttt{FS-16}, \texttt{FS-32}, \texttt{FS-64}, \texttt{FS-64+MCAR30}, and 5-fold \texttt{Full-Shot}, 5 repeats each).
+To test cross-dataset semantic generalization without schema leakage, we construct an extended OpenML benchmark (combining TabArena and OpenML-CC18 \citep{bischl2021openmlcc18}, filtered to $\ge 60\%$ meaningful column names and deduplicated by dataset ID, normalized name, and column schema): 39 Meta-Train datasets and 18 strictly unseen Held-Out test datasets (the 8 original TabArena held-out tables plus 10 new OpenML tables; Appendix~\ref{app:datasets}). We train \texttt{S1\_ext\_B0} directly on frozen official B0 and \texttt{S1\_ext} on top of frozen 5,000-step \texttt{m3\_clf} (column-only + decay $N_0=128$, 600 steps, $\sim$12 min on a laptop RTX 4060 8\,GB) and evaluate across five regimes (\texttt{FS-16}, \texttt{FS-32}, \texttt{FS-64}, \texttt{FS-64+MCAR30}, and 5-fold \texttt{Full-Shot}, 5 repeats each).
 
 \subsection{Phase A Results: Regression (11 Datasets) and Classification (25 Datasets)}
 \label{sec:phase_a_res}
@@ -227,15 +230,13 @@ DeltaTabICL M2 (+HierAttn) & 0.4525 ($p{=}.278$) & 0.6495 ($p{=}.003$)$^\dagger$
 DeltaTabICL M1+CCMM (no HierAttn) & 0.4538 ($p{=}.278$) & 0.6489 ($p{=}.005$)$^\dagger$ & 0.6436 ($p{=}.054$) & 0.6008 ($p{=}.577$) & 0.5406 ($p{=}.175$) & $-0.0059$ \\
 DeltaTabICL M3 (+HierAttn+CCMM) & 0.4537 ($p{=}.175$) & 0.6490 ($p{=}.005$)$^\dagger$ & 0.6441 ($p{=}.206$) & 0.6021 ($p{=}.700$) & 0.5437 ($p{=}.320$) & $-0.0046$ \\
 \quad \emph{M3 (3-seed mean $\pm$ std)} & \emph{0.4537 $\pm$ $<$.0001} & \emph{0.6493 $\pm$ .0002} & \emph{0.6439 $\pm$ .0002} & \emph{0.6021 $\pm$ .0001} & \emph{0.5434 $\pm$ .0007} & \emph{$-$0.0046} \\
-DeltaTabICL M3 + 2-Pass (\texttt{si7}) & 0.4537 ($p{=}.175$) & 0.6502 ($p{=}.010$) & 0.6470 ($p{=}1.00$) & 0.6033 ($p{=}.966$) & 0.5470 ($p{=}.577$) & $-0.0025$ \\
 DeltaTabICL M4 (+Fourier) & 0.4537 ($p{=}.700$) & \textbf{0.6483} ($p{=}.007$)$^\dagger$ & 0.6413 ($p{=}.024$) & 0.5992 ($p{=}.413$) & 0.5427 ($p{=}.638$) & $-0.0065$ \\
-DeltaTabICL M4 + 2-Pass (\texttt{si7}) & 0.4537 ($p{=}.700$) & 0.6488 ($p{=}.007$)$^\dagger$ & 0.6425 ($p{=}.083$) & 0.6012 ($p{=}.765$) & 0.5436 ($p{=}.898$) & $-0.0053$ \\
 \bottomrule
 \end{tabular}}
 \end{table}
 
 \paragraph{Regression: Accuracy--Capability Trade-Offs and Cross-Family Reference.}
-Table~\ref{tab:reg_full} and Figure~\ref{fig:reg_sem}(a) report the 11-dataset symmetric regression benchmark. Official TabICLv2 degrades sharply under missingness ($0.4519 \rightarrow 0.6619$ on MCAR, $+46.5\%$ error), where much of this gap reflects irreducible information loss from removing 30\% of feature values. Notably, our ablation reveals a clear accuracy--capability trade-off rather than a monotonic ``more modules is always better'' trend under symmetric missingness:
+Table~\ref{tab:reg_full} reports the 11-dataset symmetric regression benchmark. Official TabICLv2 degrades sharply under missingness ($0.4519 \rightarrow 0.6619$ on MCAR, $+46.5\%$ error), where much of this gap reflects irreducible information loss from removing 30\% of feature values. Notably, our ablation reveals a clear accuracy--capability trade-off rather than a monotonic ``more modules is always better'' trend under symmetric missingness:
 \begin{itemize}
     \item \textbf{PEFT vs.\ Full Fine-Tuning and \texttt{NaN}-entry attribution (Full-FT, M0, M1):} Unfreezing all 29.2M backbone parameters (Full-FT, 117\,MB weights, LR $2\times 10^{-5}$, trained for the identical 5,000 steps on the same prior) matches but does not beat 2.73\,MB rank-8 LoRA M1 on symmetric regression (avg $\Delta = -0.0080$ vs.\ $-0.0087$; direct M1 vs.\ Full-FT paired Wilcoxon $p = 0.365, 0.413, 0.123, 0.102, 0.413$ across Clean, MCAR, Block, MNAR Censor., and MNAR Inform., with Full-FT slightly ahead on MNAR Inform.\ at $0.5364$ and M1 ahead on the other three missingness regimes) while showing no shift recovery under test-time shift (Table~\ref{tab:asym_shift}, $p=0.831$ vs.\ B0). Thus, on regression, zero-initialized PEFT matches full fine-tuning at $1/40$th the trainable parameters. Training pure LoRA without \texttt{NaN}-entry (M0) already accounts for $\sim 72\%$ of M1's symmetric gain (mean $\Delta = -0.0063$ vs.\ $-0.0087$; all 4/4 regimes $p \le 0.010$ vs.\ B0). Adding the zero-init \texttt{NaN}-entry (M1) lowers nRMSE further in all 4/4 regimes (additional $-0.0011$ to $-0.0035$, though not individually significant over M0: $p = 0.083$--$0.240$). M1 significantly outperforms B0 in all four regimes after Holm--Bonferroni correction ($p_{\text{Holm}} = 0.0059, 0.0059, 0.0039, 0.0068$; BH-FDR $q \le 0.0068$; MCAR 95\% CI $[-0.0206, -0.0056]$), with clean-table equivalence tightly bounded ($\Delta = +0.0008$, 95\% CI $[-0.0001, +0.0017]$). By contrast, zero-training B0 + MissInd column concatenation fails to reach significance on any regime ($p \ge 0.067$, mean $\Delta = -0.0021$) while increasing regression wall-clock time by $+41\%$; M1 outperforms B0 + MissInd on all 4/4 regimes, significantly on MCAR ($-0.0120, p=0.0049$) and Block ($-0.0056, p=0.0029$).
     \item \textbf{M2 (+HierAttn) and M3/M4 (+CCMM/+Fourier) trade mild symmetric MNAR accuracy for imputation and shift robustness:} Under symmetric 30\% missingness, M2 maintains strong gains (3/4 regimes $p \le 0.003$, MNAR Inform.\ $p=0.054$) at $+20.3\%$ latency over M1 ($1000\times 20$), while adding CCMM (M3) introduces mild multi-task competition with quantile regression (mean $\Delta = -0.0046$) in exchange for single-pass \texttt{impute()} and strong test-time shift robustness (Section~\ref{sec:stress_shift}). Adding residual Fourier features (M4) consistently recovers accuracy over M3 across all four regimes (mean $\Delta$: $-0.0065$ vs.\ $-0.0046$) and attains the lowest TabICLv2-family MCAR nRMSE (0.6483, $-0.0136$, $p=0.007$). Per-fold HPO improves GBDTs noticeably, yet DeltaTabICL M1/M4 outperform Tuned XGBoost and Tuned LightGBM by $-0.031$ to $-0.035$ average missingness nRMSE ($p \le 0.002$).
@@ -266,7 +267,6 @@ DeltaTabICL M2 (+HierAttn) & 0.8371 ($p{=}.253$) & 0.7915 ($p{=}.113$) & 0.7993 
 DeltaTabICL M1+CCMM (no HierAttn) & 0.8362 ($p{=}.300$) & 0.7928 ($p{=}.067$) & 0.7986 ($p{=}.264$) & 0.7761 ($p{=}.491$) & 0.9730 ($p{<}.001$) & 0.8369 \\
 DeltaTabICL M3 (+HierAttn+CCMM) & 0.8364 ($p{=}.096$) & \textbf{0.7948} ($p{=}.030$)$^*$ & 0.8007 ($p{=}.791$) & 0.7770 ($p{=}.353$) & 0.9722 ($p{<}.001$) & 0.8381 \\
 \quad \emph{M3 (3-seed mean $\pm$ std)} & \emph{0.8360 $\pm$ .0004} & \emph{0.7942 $\pm$ .0004} & \emph{0.7992 $\pm$ .0013} & \emph{0.7766 $\pm$ .0003} & \emph{0.9724 $\pm$ .0005} & \emph{0.8373 $\pm$ .0014} \\
-DeltaTabICL M3 + 2-Pass (\texttt{si7}) & 0.8361 ($p{=}.085$) & 0.7944 ($p{=}.034$)$^*$ & 0.7976 ($p{=}.006$) & 0.7765 ($p{=}.325$) & 0.9707 ($p{<}.001$) & 0.8372 \\
 DeltaTabICL M4 (+Fourier) & 0.8354 ($p{=}.148$) & 0.7927 ($p{=}.071$) & 0.7957 ($p{=}.339$) & 0.7776 ($p{=}.381$) & 0.9718 ($p{<}.001$) & 0.8345 \\
 \bottomrule
 \end{tabular}}
@@ -278,13 +278,6 @@ Table~\ref{tab:clf_full} summarizes the 25-dataset symmetric classification benc
 On symmetric \texttt{mcar\_30}, adding CCMM supervision in M3 yields a modest nominal gain over B0, rising from $0.7903$ to $0.7948$ ($+0.0045$, 95\% CI $[+0.0003, +0.0088]$). Its raw $p=0.030$ corresponds to BH-FDR $q=0.059$ and therefore does not survive strict multiplicity adjustment at $\alpha=0.05$ on AUC alone, though probability calibration and higher missingness rates reach strong significance in Section~\ref{sec:stress_shift}. Across baselines on \texttt{mcar\_30}, M3 outperforms TabPFNv2 by $+0.0114$ AUC ($p<0.0001$) and $-0.0101$ Log-Loss ($p=0.0002$), beats Tuned XGBoost and LightGBM by $+0.019$--$0.021$ AUC, and surpasses B0 + MissInd by $+0.0082$ AUC ($p=0.0013$), as indicator concatenation injects noise under random missingness ($p=0.0042$ degradation vs.\ B0). Conversely, B0 + MissInd excels on \texttt{MNAR Informative} ($0.9770$, $p<0.001$), where missingness directly encodes the target label. Among our variants on \texttt{MNAR Informative}, M1+QueryMask15 ($0.9727$) and M1+CCMM ($0.9730$) remain essentially flat relative to B0 ($0.9726$, where paired Wilcoxon $p \le 0.002$ reflects sign-rank asymmetry rather than a mean drop), while only M3 ($-0.0004$) and M4 ($-0.0008$) show a slight mean dip. On the 9 low-dimensional tables with $\le 10$ columns, M1 and M3 outperform B0 across all four missingness mechanisms, reaching $+0.0104$ on MCAR for M3.
 
 Why does Phase~A produce consistent Holm-significant symmetric gains on regression (Table~\ref{tab:reg_full}) yet nearly flat ROC-AUC on symmetric 30\% classification (Table~\ref{tab:clf_full})? Two properties explain this asymmetry. Continuous quantile-regression nRMSE is directly penalized by context-mean shrinkage of missing numeric features, whereas ranking-based ROC-AUC on symmetric classification is comparatively invariant to monotonic probability rescaling under moderate missingness. Consequently, classification gains emerge primarily in probability calibration at higher missingness rates (50\%--70\%) and under asymmetric test-time shift (Section~\ref{sec:stress_shift}).
-
-\begin{figure}[t]
-  \centering
-  \includegraphics[width=\textwidth]{figures/fig_reg_and_sem.pdf}
-  \caption{\textbf{Key Quantitative Results.} \textbf{(a)}~On 11 TabArena regression datasets, DeltaTabICL M1 improves all four symmetric missingness regimes significantly ($p_{\text{Holm}} \le 0.0068$), and M4 (+Fourier) achieves the lowest TabICLv2-family MCAR nRMSE ($0.6483$, $p=0.007$). \textbf{(b)}~On 18 strictly unseen semantic datasets (all 5 regimes shown without omission), Phase~A+B (\texttt{S1\_ext}) improves \texttt{FS-64+MCAR30} by $+0.020$ ($p=0.0019$) and eliminates full-shot drift ($-0.0002$, $p=0.70$). $^*$On \texttt{FS-64}, the 18-table median $\Delta$ is $+0.0026$ (11/18 wins), while a single board-game outlier (\texttt{tic-tac-toe}, $-0.245$; Section~\ref{sec:analysis}) pulls the mean to $-0.009$.}
-  \label{fig:reg_sem}
-\end{figure}
 
 \subsection{Missingness-Rate Sweep, Calibration, and Test-Time Missingness Shift}
 \label{sec:stress_shift}
@@ -417,7 +410,6 @@ Phase A only (\texttt{m3\_clf}) & 0.7104 ($-.0103, p{=}.50$, 9/1/8) & 0.7547 ($-
 \quad \emph{Median $\Delta$ vs.\ B0 (18 tables)} & \emph{$+.0104$} & \emph{$+.0088$} & \emph{$+.0026$} & \emph{$+.0183$} & \emph{$+.0002$} \\
 \quad \emph{vs.\ Phase A (\texttt{m3\_clf})} & \emph{$+.0198$ ($p{=}.0023$, 15/0/3)} & \emph{$+.0139$ ($p{=}.0432$, 13/0/5)} & \emph{$-.0095^*$ ($p{=}.44$, 12/0/6)} & \emph{$+.0020$ ($p{=}.52$, 10/0/8)} & \emph{$+.0000$ ($p{=}.50$, 11/0/7)} \\
 S1\_ext (3-seed mean $\pm$ std) & 0.7281 $\pm$ .0019 & 0.7673 $\pm$ .0011 & 0.8019 $\pm$ .0013 & 0.7422 $\pm$ .0015 & 0.8840 $\pm$ .0001 \\
-S5\_ext (Col+Gate+Decay) & 0.7285 ($+.0077, p{=}.21$, 12/0/6) & 0.7653 ($+.0045, p{=}.21$, 12/0/6) & 0.8034 ($-.0094^*, p{=}.39$, 11/0/7) & 0.7428 ($+.0188, p{=}.0056$, 14/0/4) & 0.8839 ($-.0004, p{=}.70$) \\
 \midrule
 \multicolumn{6}{l}{\emph{Original 8 Held-Out TabArena Business/Medical Datasets Subset:}} \\
 Official TabICLv2 (B0) & 0.6383 & 0.6768 & 0.7233 & 0.6594 & \textbf{0.8274} \\
@@ -428,12 +420,12 @@ Phase A only (\texttt{m3\_clf}) & 0.6413 ($+.0030, p{=}.46$) & 0.6824 ($+.0056, 
 \end{tabular}}
 \end{table}
 
-Table~\ref{tab:sem18} and Figure~\ref{fig:reg_sem}(b) evaluate cross-dataset semantic generalization on 18 completely unseen tables via a full $2\times 2$ factorial comparison (B0, Phase~A only, Phase~B only, and Phase~A+B):
+Table~\ref{tab:sem18} evaluates cross-dataset semantic generalization on 18 completely unseen tables via a full $2\times 2$ factorial comparison (B0, Phase~A only, Phase~B only, and Phase~A+B):
 \begin{enumerate}
     \item \textbf{Standalone Phase~B confirms genuine cold-start semantic lift over B0:} Because \texttt{m3\_clf} alone dips slightly on extreme few-shot clean tables (\texttt{FS-16}: $-0.0103$, \texttt{FS-32}: $-0.0061$), an important control is attaching the identical 0.76\,MB \texttt{SemanticAdapter} directly to frozen Official TabICLv2 (\texttt{S1\_ext\_B0}, omitting Phase~A). \texttt{S1\_ext\_B0} significantly outperforms B0 on \texttt{FS-16} across all 18 unseen tables (0.7325 vs.\ $0.7207$, $+0.0117$, median $+0.0166$, $p=0.0432$, 15/18 wins) and wins 8/8 tables on the original business/medical TabArena subset (0.6612 vs.\ $0.6383$, $+0.0229$, $p=0.0078$), confirming that schema semantics provide genuine cold-start gains rather than merely compensating for Phase~A's dip. When composed atop frozen Phase~A (\texttt{S1\_ext}), Phase~B recovers $+0.0198$ AUC at \texttt{FS-16} ($p=0.0023$, 15/18 wins) and $+0.0139$ at \texttt{FS-32} ($p=0.0432$, 13/18 wins) over \texttt{m3\_clf}, maintaining positive median $\Delta$ vs.\ B0 across all five regimes.
     \item \textbf{Orthogonal Phase~A+B composition under few-shot missingness:} On \texttt{FS-64+MCAR30}, Phase~B alone adds only a small non-significant lift ($+0.0030$, $p=0.77$), whereas Phase~A provides the primary missingness-robustness gain ($+0.0178$, $p < 0.0001$, 18/0/0 wins) and Phase~B adds a modest complementary boost ($+0.0020$, $p=0.52$), bringing the combined system (\texttt{S1\_ext}) to 0.7439 ($+0.0198$ over B0, 95\% CI $[+0.0092, +0.0302]$, $p = 0.0019$, $p_{\text{Holm}} = 0.0077$, 15/18 wins; single-dataset gains up to $+0.0570$ on \texttt{seismic-bumps}, $+0.0521$ on \texttt{bank-marketing}, and $+0.0512$ on \texttt{wilt}).
-    \item \textbf{Tight Full-Shot equivalence and 3-seed stability:} Applying $w(N) = (1+(N/128)^2)^{-1}$ eliminates the $-0.0086$ full-shot drop observed without decay (Figure~\ref{fig:ablation_sem}), bounding \texttt{S1\_ext} within $\pm 0.001$ of B0 (0.8841 vs.\ 0.8843, $\Delta = -0.0002$, 95\% CI $[-0.0010, +0.0005]$). Across three independent training seeds ($42, 43, 44$), \texttt{S1\_ext} shows low variance: $0.7422 \pm 0.0015$ on \texttt{FS-64+MCAR30}, $0.7281 \pm 0.0019$ on \texttt{FS-16}, and $0.8840 \pm 0.0001$ on \texttt{Full-Shot}.
-    \item \textbf{Schema names vs.\ cell-text ablation:} In our pre-decay channel ablation on the original 8 held-out TabArena datasets (Figure~\ref{fig:ablation_sem}), we compare five variants: \texttt{S1} (MiniLM column-only), \texttt{S2} (MiniLM cell-text-only), \texttt{S3} (MiniLM column+cell + adaptive gate), \texttt{S4} (BGE-small column+cell + adaptive gate), and \texttt{S5} (MiniLM column-only + adaptive gate). Injecting \emph{only cell-level text} (\texttt{S2}) drops Full-Shot AUC by $-0.0551$ because dense sentence embeddings blur exact discrete category identities at large $N$, whereas \emph{column-name only} (\texttt{S1}/\texttt{S5}) wins across few-shot regimes while running $\sim 10\times$ faster, and \texttt{all-MiniLM-L6-v2} outperforms \texttt{BAAI/bge-small-en-v1.5} (\texttt{S3} vs.\ \texttt{S4}).
+    \item \textbf{Tight Full-Shot equivalence and 3-seed stability:} Applying $w(N) = (1+(N/128)^2)^{-1}$ eliminates the $-0.0086$ full-shot drop observed without decay, bounding \texttt{S1\_ext} within $\pm 0.001$ of B0 (0.8841 vs.\ 0.8843, $\Delta = -0.0002$, 95\% CI $[-0.0010, +0.0005]$). Across three independent training seeds ($42, 43, 44$), \texttt{S1\_ext} shows low variance: $0.7422 \pm 0.0015$ on \texttt{FS-64+MCAR30}, $0.7281 \pm 0.0019$ on \texttt{FS-16}, and $0.8840 \pm 0.0001$ on \texttt{Full-Shot}. Adding a learned context gate yields virtually identical results ($0.7285$ on \texttt{FS-16}, $0.7428$ on \texttt{FS-64+MCAR30}, $0.8839$ on \texttt{Full-Shot}) and is therefore unnecessary beyond the fixed analytical decay.
+    \item \textbf{Schema names vs.\ cell-text ablation:} In our pre-decay channel ablation on the original 8 held-out TabArena datasets, injecting \emph{only cell-level text} drops Full-Shot AUC by $-0.0551$ because dense sentence embeddings blur exact discrete category identities at large $N$, whereas \emph{column-name only} wins across few-shot regimes while running $\sim 10\times$ faster, and \texttt{all-MiniLM-L6-v2} outperforms \texttt{BAAI/bge-small-en-v1.5}.
 \end{enumerate}
 
 \subsection{Inference Latency, VRAM, and Parameter Efficiency}
@@ -468,54 +460,20 @@ CatBoost (CPU fit+pred) & --- & 192.0 & 511.3 & 1113.9 & CPU & --- \\
 
 Table~\ref{tab:latency} profiles deployment efficiency on a consumer RTX 4060 Laptop GPU (8\,GB VRAM). Unmerged LoRA (M1) adds $+8.0\%$ latency on $1000\times 20$. Physically merging all 84 LoRA projections offline into the base linear weights (measured in a dedicated same-session benchmark alongside B0) removes the LoRA dispatch overhead, bringing M1/M1+QueryMask15 and M1+CCMM down to $+3.1\%$--$+3.6\%$ over B0 on $200\times 10$ and $1000\times 50$ tables (with the small residual overhead coming from the \texttt{NaN}-entry projection and mask handling) and lowering peak VRAM from $490.5$--$494.3$\,MB to $422.9$--$443.5$\,MB (vs.\ $388.2$\,MB for B0). Attaching CCMM (M2 $\rightarrow$ M3) adds virtually zero prediction-time cost ($387.7 \rightarrow 389.1$\,ms). The $+20.3\%$ step from M1 to M2 on $1000\times 20$ ($+16.6\%$ on $200\times 10$; $+21.9$ percentage points relative to B0) arises because passing an explicit additive \texttt{attn\_mask} into PyTorch SDPA exits the FlashAttention fast path; omitting HierAttn in M1+CCMM (2.80\,MB delta) avoids this SDPA penalty altogether. Even with HierAttn enabled, M3 processes a 1000$\times$20 table in 389\,ms ($E=4$) or 84.9\,ms ($E=1$) under 637\,MB VRAM, and full S1 (including live MiniLM column encoding) remains faster than CatBoost CPU fit+predict ($460$ vs.\ $511$\,ms on 1000$\times$20).
 
-\subsection{Generalization to Larger Tables (6,000 Rows, Zero Retraining)}
-\label{sec:large_tables}
-
-To verify that DeltaTabICL's delta weights (trained at sequence length $1{,}024$) extrapolate beyond the 1,000-row benchmark cap without retraining, we evaluate on six real-world OpenML datasets at 6,000 rows (3-fold CV: 4,000 context / 2,000 query rows per fold): three regression tables (\texttt{elevators}, \texttt{pol}, \texttt{puma8NH}) and three classification tables (\texttt{electricity}, \texttt{adult}, \texttt{bank-marketing}). As shown in Table~\ref{tab:large_tables}, DeltaTabICL M1 maintains its missing-data regression advantage at $6\times$ table length ($-0.0098$ nRMSE on MCAR and $-0.0058$ on MNAR Informative vs.\ B0; beating LightGBM by $-0.0558$ nRMSE on MCAR), and DeltaTabICL M3 continues to outperform both B0 and LightGBM on 6,000-row MCAR classification ($0.8685$ vs.\ $0.8669$ and $0.8608$).
-
-\begin{table}[t]
-\centering
-\caption{\textbf{Zero-Retraining Generalization to 6,000-Row Tables (3-fold CV, 2 estimators).} Trained only at $\text{seq\_len}=1{,}024$, DeltaTabICL extrapolates cleanly to $6\times$ larger tables on both regression (Mean nRMSE $\downarrow$) and classification (Mean ROC-AUC $\uparrow$).}
-\label{tab:large_tables}
-\resizebox{0.94\textwidth}{!}{%
-\begin{tabular}{lccc|lccc}
-\toprule
-\multicolumn{4}{c|}{\textbf{3 Large Regression Tables (6k rows, nRMSE $\downarrow$)}} & \multicolumn{4}{c}{\textbf{3 Large Classification Tables (6k rows, AUC $\uparrow$)}} \\
-\textbf{Model} & \textbf{Clean} & \textbf{MCAR 30\%} & \textbf{MNAR Inf.} & \textbf{Model} & \textbf{Clean} & \textbf{MCAR 30\%} & \textbf{MNAR Inf.} \\
-\midrule
-Official B0 & \textbf{0.3175} & 0.6153 & 0.5804 & Official B0 & \textbf{0.9237} & 0.8669 & \textbf{0.9822} \\
-DeltaTabICL M1 & 0.3180 & \textbf{0.6055} & \textbf{0.5746} & DeltaTabICL M3 & 0.9227 & \textbf{0.8685} & 0.9812 \\
-DeltaTabICL M4 & 0.3207 & 0.6094 & 0.5843 & LightGBM & 0.9152 & 0.8608 & 0.9808 \\
-LightGBM & 0.3799 & 0.6613 & 0.6207 & & & & \\
-\bottomrule
-\end{tabular}}
-\end{table}
+\paragraph{Generalization to 6,000-Row Tables (Zero Retraining).}
+To verify that DeltaTabICL's delta weights (trained at sequence length $1{,}024$) extrapolate beyond the 1,000-row benchmark cap without retraining, we evaluate on six real-world OpenML datasets at 6,000 rows (3-fold CV: 4,000 context / 2,000 query rows per fold; full breakdown in Table~\ref{tab:large_tables}, Appendix~\ref{app:extra_figs}): three regression tables (\texttt{elevators}, \texttt{pol}, \texttt{puma8NH}) and three classification tables (\texttt{electricity}, \texttt{adult}, \texttt{bank-marketing}). DeltaTabICL M1 maintains its missing-data regression advantage at $6\times$ table length ($-0.0098$ nRMSE on MCAR and $-0.0058$ on MNAR Informative vs.\ B0, beating LightGBM by $-0.0558$ on MCAR), and DeltaTabICL M3 continues to outperform both B0 and LightGBM on 6,000-row MCAR classification ($0.8685$ vs.\ $0.8669$ and $0.8608$).
 
 \section{Analysis of Learned Biases, Inference Modes, and Failure Modes}
 \label{sec:analysis}
-
-\begin{figure}[t]
-  \centering
-  \includegraphics[width=\textwidth]{figures/fig_hier_attn_heatmaps.pdf}
-  \caption{\textbf{Per-Layer $\times$ Per-Head Heatmaps of Learned Three-Level Missingness Attention Biases.} Each cell displays the effective attention bias ($\sum_{s=1}^3 W_{\ell,h,s}$) for a fully missing key across \texttt{TF\_col} (3$\times$8), \texttt{TF\_row} (3$\times$8), and \texttt{TF\_icl} (12$\times$8) for \texttt{m3\_clf} (top) and \texttt{m4\_reg} (bottom). In \texttt{TF\_row}, blocks 1--2 uniformly suppress missing feature groups (blue), whereas \texttt{TF\_icl} heads bifurcate into suppressive (deep blue) and diagnostic MNAR-attending (deep red) heads.}
-  \label{fig:hier_attn}
-\end{figure}
 
 \paragraph{Practical Numerical Stability Pitfalls: \texttt{bfloat16} Collapse and Categorical \texttt{-1} Collisions.}
 Two subtle implementation pitfalls materially affect tabular ICL models under missingness and warrant explicit attention in deployment (additional details in Appendix~\ref{app:stability}): (i)~\texttt{bfloat16} attention collapse: under PyTorch \texttt{bfloat16} autocast on high-missingness block regimes, repeated context-mean imputed entries inside \texttt{ColEmbedding} can trigger severe attention collapse \emph{even on frozen official TabICLv2}---for example, dropping \texttt{GiveMeSomeCredit} (\texttt{block\_30}) ROC-AUC from 0.7940 in FP32 to 0.4417 in \texttt{bfloat16}---which strict FP32 execution completely eliminates at $\le 637$\,MB inference VRAM; and (ii)~categorical \texttt{-1} ordinal protection: replacing TabICLv2's \texttt{-1} missing-category code with floating-point context means causes collisions with valid integer category IDs, dropping AUC by up to $-0.10$ on high-cardinality categorical tables such as \texttt{Amazon\_employee\_access}.
 
 \paragraph{Learned Attention Head Specialization.}
-Visualizing the exact per-layer, per-head effective missing-key biases across \texttt{TF\_col}, \texttt{TF\_row}, and \texttt{TF\_icl} (Figure~\ref{fig:hier_attn}) reveals consistent functional structure across both classification (\texttt{m3\_clf}) and regression (\texttt{m4\_reg}): within \texttt{TF\_row}, deeper blocks (blocks 1--2) become predominantly suppressive (negative bias, blue), down-weighting missing feature groups when forming row embeddings. Within \texttt{TF\_icl}, individual heads specialize sharply into suppressive heads (e.g., block 9--11 deep blue heads that down-weight incomplete context rows) and diagnostic heads (deep red heads that explicitly attend to missingness patterns for MNAR inference).
+Visualizing the exact per-layer, per-head effective missing-key biases of \texttt{HierMissingBias} across \texttt{TF\_col}, \texttt{TF\_row}, and \texttt{TF\_icl} (Figure~\ref{fig:hier_attn}, Appendix~\ref{app:extra_figs}) reveals consistent functional structure across both classification (\texttt{m3\_clf}) and regression (\texttt{m4\_reg}): within \texttt{TF\_row}, deeper blocks (blocks 1--2) become predominantly suppressive, down-weighting missing feature groups when forming row embeddings, while within \texttt{TF\_icl}, individual heads bifurcate into suppressive heads (down-weighting incomplete context rows) and diagnostic heads (explicitly attending to missingness patterns for MNAR inference).
 
 \paragraph{Why 1-Pass Inference Outperforms 2-Pass Self-Imputation.}
-Across both regression (Table~\ref{tab:reg_full}) and classification (Table~\ref{tab:clf_full}), feeding CCMM's imputed values back into a second forward pass (\texttt{si7}, blending weight $\alpha=0.7$) slightly underperforms single-pass inference---most notably on \texttt{block\_30} and \texttt{mnar\_informative\_30}. Two mechanisms explain this behavior: (i) replacing \texttt{NaN} with imperfect reconstructions propagates imputation error into downstream attention layers; and (ii) overwriting missing positions attenuates the informative MNAR/block missingness signal itself. Consequently, CCMM is best used as a training-time dense regularizer and an on-demand zero-shot \texttt{impute()} tool, while keeping prediction single-pass.
-
-\begin{figure}[t]
-  \centering
-  \includegraphics[width=0.92\textwidth]{figures/fig5_semantic_ablation.pdf}
-  \caption{\textbf{Phase~B Channel and Encoder Ablation (Original 8 Held-Out TabArena Datasets, Prior to Adding Decay $w(N)$).} Variants: \texttt{S1} (MiniLM column-only), \texttt{S2} (MiniLM cell-text-only), \texttt{S3} (MiniLM col+cell + gate), \texttt{S4} (BGE-small col+cell + gate), \texttt{S5} (MiniLM col-only + gate). Column-name semantics (\texttt{S1}, \texttt{S5}) boost few-shot and missing-data accuracy, whereas cell-text-only (\texttt{S2}) drops Full-Shot AUC by $-0.0551$. The mild $-0.0086$ full-shot drift of undecayed \texttt{S1}/\texttt{S5} directly motivated our decay envelope $w(N)$ in Table~\ref{tab:sem18}.}
-  \label{fig:ablation_sem}
-\end{figure}
+Feeding CCMM's imputed values back into a second forward pass (\texttt{si7}, blending weight $\alpha=0.7$, $\sim 2\times$ latency) consistently underperforms single-pass inference across both regression (avg missingness $\Delta$ degrades from $-0.0046$ to $-0.0025$ on M3 and from $-0.0065$ to $-0.0053$ on M4, with \texttt{block\_30} dropping to $0.6470$ vs.\ $0.6441$) and classification (M3 \texttt{block\_30} drops from $0.8007$ to $0.7976$, $p=0.006$; \texttt{mnar\_informative\_30} from $0.9722$ to $0.9707$). Two mechanisms explain this behavior: (i) replacing \texttt{NaN} with imperfect reconstructions propagates imputation error into downstream attention layers; and (ii) overwriting missing positions attenuates the informative MNAR/block missingness signal itself. Consequently, CCMM is best used as an on-demand zero-shot \texttt{impute()} tool while keeping prediction single-pass.
 
 \paragraph{Failure Mode of Column-Name Semantics: High Lexical Similarity on Logic Grids.}
 In Table~\ref{tab:sem18}, \texttt{S1\_ext} achieves a positive median $\Delta$ ($+0.0026$) and wins 11/18 datasets on \texttt{FS-64}, yet its 18-dataset mean is $-0.0094$. As an exploratory post-hoc error analysis, per-dataset inspection isolates a single extreme outlier: \texttt{oml\_t49} (\texttt{tic-tac-toe}), which drops by $-0.2453$ AUC (pulling the 18-table mean down by $-0.0139$; excluding this outlier in a post-hoc sensitivity check yields a 17-table mean of $+0.0045$, $p=0.31$). In \texttt{tic-tac-toe}, all nine columns are board coordinates (\texttt{top-left-square}, \texttt{middle-middle-square}, \dots) whose MiniLM embeddings exhibit high pairwise cosine similarity; injecting near-collinear semantic vectors blurs the exact positional distinctions required by deterministic win-line logic. This identifies a clear boundary condition for semantic tabular adapters: schema semantics benefit real-world domain tables with semantically distinct attributes, and should be disabled (or gated by inter-column cosine similarity) on combinatorial coordinate grids.
@@ -633,6 +591,34 @@ DeltaTabICL M1 (LoRA+NaN) & 0.6315 ($p{=}.002$) & 0.7998 ($p{=}.120$) & 0.3697 (
 DeltaTabICL M1+CCMM & \textbf{0.6314} ($p{=}.007$) & \textbf{0.8003} ($p{=}.063$) & \textbf{0.3687} ($p{=}.006$) & \textbf{0.2320} ($p{=}.008$) \\
 DeltaTabICL M3 (+HierAttn+CCMM) & 0.6322 ($p{=}.003$) & 0.7989 ($p{=}.275$) & 0.3705 ($p{=}.059$) & 0.2329 ($p{=}.114$) \\
 DeltaTabICL M4 (+Fourier) & 0.6324 ($p{=}.005$) & 0.7998 ($p{=}.182$) & 0.3695 ($p{=}.007$) & 0.2324 ($p{=}.016$) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\section{Attention-Head Visualization and Exploratory 6,000-Row Check}
+\label{app:extra_figs}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_hier_attn_heatmaps.pdf}
+  \caption{\textbf{Per-Layer $\times$ Per-Head Heatmaps of Learned Three-Level Missingness Attention Biases.} Each cell displays the effective attention bias ($\sum_{s=1}^3 W_{\ell,h,s}$) for a fully missing key across \texttt{TF\_col} (3$\times$8), \texttt{TF\_row} (3$\times$8), and \texttt{TF\_icl} (12$\times$8) for \texttt{m3\_clf} (top) and \texttt{m4\_reg} (bottom). In \texttt{TF\_row}, blocks 1--2 uniformly suppress missing feature groups (blue), whereas \texttt{TF\_icl} heads bifurcate into suppressive (deep blue) and diagnostic MNAR-attending (deep red) heads.}
+  \label{fig:hier_attn}
+\end{figure}
+
+\begin{table}[h]
+\centering
+\caption{\textbf{Zero-Retraining Generalization to 6,000-Row Tables (3-fold CV, 2 estimators).} Trained only at $\text{seq\_len}=1{,}024$, DeltaTabICL extrapolates cleanly to $6\times$ larger tables on both regression (Mean nRMSE $\downarrow$) and classification (Mean ROC-AUC $\uparrow$).}
+\label{tab:large_tables}
+\resizebox{0.94\textwidth}{!}{%
+\begin{tabular}{lccc|lccc}
+\toprule
+\multicolumn{4}{c|}{\textbf{3 Large Regression Tables (6k rows, nRMSE $\downarrow$)}} & \multicolumn{4}{c}{\textbf{3 Large Classification Tables (6k rows, AUC $\uparrow$)}} \\
+\textbf{Model} & \textbf{Clean} & \textbf{MCAR 30\%} & \textbf{MNAR Inf.} & \textbf{Model} & \textbf{Clean} & \textbf{MCAR 30\%} & \textbf{MNAR Inf.} \\
+\midrule
+Official B0 & \textbf{0.3175} & 0.6153 & 0.5804 & Official B0 & \textbf{0.9237} & 0.8669 & \textbf{0.9822} \\
+DeltaTabICL M1 & 0.3180 & \textbf{0.6055} & \textbf{0.5746} & DeltaTabICL M3 & 0.9227 & \textbf{0.8685} & 0.9812 \\
+DeltaTabICL M4 & 0.3207 & 0.6094 & 0.5843 & LightGBM & 0.9152 & 0.8608 & 0.9808 \\
+LightGBM & 0.3799 & 0.6613 & 0.6207 & & & & \\
 \bottomrule
 \end{tabular}}
 \end{table}
