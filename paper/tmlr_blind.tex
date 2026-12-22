@@ -79,7 +79,7 @@ We answer affirmatively with \textbf{DeltaTabICL}, a compact continual post-trai
 \begin{itemize}
     \item \textbf{Zero-initialized PEFT matches full fine-tuning at $1/40$th the parameters:} Zero-initializing every new branch guarantees Step-0 equivalence ($\le 2.3\times 10^{-5}$ max logit diff) and clean-table preservation. Updating 2.4\% of parameters via rank-8 LoRA and a \texttt{NaN}-entry (\textbf{M1}, 2.73\,MB) yields Holm-corrected symmetric regression gains across all four missingness regimes ($p_{\text{Holm}} \le 0.0068$), generalizes zero-shot to multivariate logistic MAR, and matches 29.2M-parameter full fine-tuning (117\,MB) under the identical symmetric prior.
     \item \textbf{Asymmetric query-side masking drives shift robustness; CCMM adds zero-shot imputation:} Under \emph{test-time missingness shift} (clean training context $\rightarrow$ corrupted test queries), adding 15\% extra random masking strictly to query rows during training (\textbf{M1+QueryMask15}, zero extra parameters) accounts for essentially all shift recovery---cutting \texttt{asym\_test\_mcar\_50} regression nRMSE by $-14.3\%$ and classification Log-Loss by $-19.6\%$, generalizing to Block, MNAR censoring, and target-correlated MNAR shifts ($p_{\text{Holm}} \le 0.0049$ reg., $p_{\text{Holm}} \le 0.0016$ clf.\ Log-Loss), and outperforming missingness-augmented GBDTs, TabPFNv2, clean-fit impute-then-predict pipelines, and even an oracle zero-training context-drop control (\texttt{B0 ctx-drop 50\%}) on regression nRMSE ($p=0.032$) and classification AUC ($p=0.034$). Independently, attaching the CCMM head (\textbf{M1+CCMM}, 2.80\,MB) enables single-pass zero-shot \texttt{impute()} ($-8.2\%$ to $-13.4\%$ RMSE vs.\ Mean in 21.6--40.8\,ms).
-    \item \textbf{Actionable pitfalls and cautionary negative findings:} We document \texttt{bfloat16} attention collapse ($0.794 \rightarrow 0.442$ AUC) and categorical \texttt{-1} mean-imputation collisions (Section~\ref{sec:analysis}), confirm that two-stage impute-then-predict and 2-pass self-imputation hurt MNAR accuracy \citep{lemorvan2021imputation}, and show that explicit hierarchical attention biases add $+20.3\%$ SDPA latency without significant shift lift. Finally, on 18 disjoint OpenML tables (Section~\ref{sec:sem_neg}), shuffled- and zero-input controls prove that apparent few-shot gains from a 0.76\,MB MiniLM column-name adapter ($+0.0117$ at \texttt{FS-16}) stem from an input-agnostic real-table bias residual rather than lexical semantics.
+    \item \textbf{Actionable pitfalls and cautionary negative findings:} We document \texttt{bfloat16} attention collapse ($0.794 \rightarrow 0.442$ AUC) and categorical \texttt{-1} mean-imputation collisions (Section~\ref{sec:analysis}), confirm that two-stage impute-then-predict and 2-pass self-imputation hurt MNAR accuracy \citep{lemorvan2021imputation}, and show that explicit hierarchical attention biases add $+20.3\%$ SDPA latency without significant shift lift. Finally, in an auxiliary diagnostic study (Appendix~\ref{app:sem_neg}), shuffled- and zero-input controls on 18 disjoint OpenML tables show that apparent few-shot gains from a 0.76\,MB MiniLM column-name adapter ($+0.0117$ at \texttt{FS-16}) stem from an input-agnostic real-table bias residual rather than lexical semantics.
 \end{itemize}
 
 \begin{figure}[t]
@@ -99,7 +99,7 @@ TabPFN \citep{hollmann2023tabpfn} demonstrated that Transformers pretrained on s
 Classical tree ensembles (XGBoost \citep{chen2016xgboost}, LightGBM \citep{ke2017lightgbm}, CatBoost \citep{prokhorenkova2018catboost}) learn default split directions for \texttt{NaN} values natively. Dedicated per-dataset imputers---such as KNNImputer \citep{troyanskaya2001knn}, MICE \citep{vanbuuren2011mice}, and MissForest \citep{stekhoven2012missforest}---fit separate models per column to reconstruct missing cells, incurring substantial per-table compute or collinearity instability. Theoretically, \citet{lemorvan2021imputation} showed that accurate conditional imputation is neither necessary nor always beneficial for downstream prediction in finite samples, as imputing missing entries can introduce discontinuities or erase informative MNAR patterns, motivating joint end-to-end missingness modeling. DeltaTabICL operationalizes this insight inside an ICL backbone while exposing an optional single-pass zero-shot imputation head.
 
 \paragraph{Semantic Tabular Models.}
-Prior semantic tabular methods serialize rows into natural language for LLMs \citep{hegselmann2023tabllm}, pretrain masked language models on tables \citep{yan2024tpberta}, or construct graph representations with pretrained text embeddings \citep{kim2024carte}. While effective in extreme few-shot regimes, full-cell text serialization is computationally expensive and can degrade large-sample accuracy by blurring discrete categorical identities. Motivated by this line of work, our diagnostic study in Section~\ref{sec:sem_neg} evaluates a lightweight schema-level column-name adapter using a frozen sentence encoder \citep{reimers2019sentencebert} with context-size decay, and demonstrates via shuffled- and zero-input controls why naive biased adapters can confound real-table calibration with true lexical semantics.
+Prior semantic tabular methods serialize rows into natural language for LLMs \citep{hegselmann2023tabllm}, pretrain masked language models on tables \citep{yan2024tpberta}, or construct graph representations with pretrained text embeddings \citep{kim2024carte}. While effective in extreme few-shot regimes, full-cell text serialization is computationally expensive and can degrade large-sample accuracy by blurring discrete categorical identities. Motivated by this line of work, our auxiliary diagnostic study in Appendix~\ref{app:sem_neg} evaluates a lightweight schema-level column-name adapter using a frozen sentence encoder \citep{reimers2019sentencebert} with context-size decay, and demonstrates via shuffled- and zero-input controls why naive biased adapters can confound real-table calibration with true lexical semantics.
 
 \section{Method: DeltaTabICL}
 \label{sec:method}
@@ -174,8 +174,8 @@ M2 & M1 + 3-level \texttt{HierMissingBias} (exits FlashAttention fast path) & 2.
 M3 & M2 + QueryMask15 + CCMM (evaluated across 3 seeds on both tasks) & 2.81 & $+30.4\%$ \\
 M4 & M3 + Residual Fourier numerical encoding ($F{=}16$ frequencies; best continuous \texttt{impute()}) & 2.86 & $+32.5\%$ \\
 \texttt{si7} & 2-pass self-imputation inference (blending CCMM imputation with weight $\alpha{=}0.7$) & --- & $\sim 2\times$ 1-pass \\
-\texttt{S1\_ext\_B0} & Diagnostic (Sec.~\ref{sec:sem_neg}): Frozen B0 + \texttt{SemanticAdapter} (MiniLM + decay $N_0{=}128$) & 0.76 & not profiled separately \\
-\texttt{S1\_ext} & Diagnostic (Sec.~\ref{sec:sem_neg}): Frozen \texttt{m3\_clf} + \texttt{SemanticAdapter} (MiniLM + decay) & 3.57 & $+54.1\%$ (live MiniLM) \\
+\texttt{S1\_ext\_B0} & Diagnostic (App.~\ref{app:sem_neg}): Frozen B0 + \texttt{SemanticAdapter} (MiniLM + decay $N_0{=}128$) & 0.76 & not profiled separately \\
+\texttt{S1\_ext} & Diagnostic (App.~\ref{app:sem_neg}): Frozen \texttt{m3\_clf} + \texttt{SemanticAdapter} (MiniLM + decay) & 3.57 & $+54.1\%$ (live MiniLM) \\
 \bottomrule
 \end{tabular}}
 \end{table}
@@ -395,46 +395,8 @@ Inspecting the learned per-layer, per-head weights of \texttt{HierMissingBias} s
 \paragraph{Why 1-Pass Inference Outperforms 2-Pass Self-Imputation.}
 Feeding CCMM's imputed values back into a second forward pass (\texttt{si7}, blending weight $\alpha=0.7$, $\sim 2\times$ latency) consistently underperforms single-pass inference across both regression (avg missingness $\Delta$ degrades from $-0.0046$ to $-0.0025$ on M3 and from $-0.0065$ to $-0.0053$ on M4, with \texttt{block\_30} dropping to $0.6470$ vs.\ $0.6441$) and classification (M3 \texttt{block\_30} drops from $0.8007$ to $0.7976$, $p=0.006$; \texttt{mnar\_informative\_30} from $0.9722$ to $0.9707$). Two mechanisms explain this behavior: (i) replacing \texttt{NaN} with imperfect reconstructions propagates imputation error into downstream attention layers; and (ii) overwriting missing positions attenuates the informative MNAR/block missingness signal itself. Consequently, CCMM is best used as an on-demand zero-shot \texttt{impute()} tool while keeping prediction single-pass.
 
-\subsection{A Cautionary Negative Result on Column-Name Semantic Adapters}
-\label{sec:sem_neg}
-
-Because TabICLv2 strips column headers into anonymous indices, we initially investigated whether attaching a lightweight, zero-initialized \texttt{SemanticAdapter} (197K parameters, 0.76\,MB) could improve extreme few-shot cold start ($N \in \{16, 32, 64\}$) while preserving large-sample accuracy. Given column names $\mathcal{C}$, we normalize identifiers, filter anonymous names (\texttt{V1}, \texttt{col\_0}), and encode unique headers via frozen \texttt{all-MiniLM-L6-v2} \citep{reimers2019sentencebert} ($\mathbf{e}_j \in \mathbb{R}^{384}$). Grouped column embeddings $\mathbf{E}_g \in \mathbb{R}^{g \times 384}$ pass through a bottleneck MLP (\texttt{Linear}$_{\text{bias=True}} \rightarrow$ \texttt{LayerNorm} $\rightarrow$ \texttt{GELU} $\rightarrow$ \texttt{Dropout}) and a zero-initialized output projection $\mathbf{W}_{\text{sem}}$ (\texttt{bias=False}) into \texttt{ColEmbedding}, modulated by a smooth prior-decay envelope:
-\begin{equation}
-    w(N) = \frac{1}{1 + (N / N_0)^2}, \qquad \Delta\mathbf{h}^{\text{sem}}_g(N) = w(N) \cdot \mathbf{W}_{\text{sem}}\big(\text{MLP}(\mathbf{E}_g)\big),
-    \label{eq:decay}
-\end{equation}
-with $N_0 = 128$ ($w(16)=0.985$, $w(800)=0.025$; an optional learned context gate yielded virtually identical scores). We meta-train \texttt{SemanticAdapter} (freezing the backbone, 600 steps, log-uniform $N \in [16, 512]$, 15\% embedding dropout) on 39 disjoint OpenML tables (TabArena + OpenML-CC18 \citep{bischl2021openmlcc18}, deduplicated by ID, name, and schema) atop either frozen B0 (\texttt{S1\_ext\_B0}, 0.76\,MB) or frozen \texttt{m3\_clf} (\texttt{S1\_ext}, 3.57\,MB), and evaluate on 18 held-out OpenML tables: 8 original TabArena tables (\texttt{orig\_8}, previously used in pre-decay channel/encoder ablations where cell-level text dropped Full-Shot AUC by $-0.0551$) plus 10 strictly untouched OpenML tables (\texttt{new\_10}; Appendix~\ref{app:datasets}).
-
-\begin{table}[ht]
-\centering
-\caption{\textbf{Causal-Attribution Negative Controls for \texttt{SemanticAdapter} (18 Held-Out Datasets, ROC-AUC $\uparrow$, 5 repeats).} Globally shuffling column embeddings at inference (\texttt{inf\_shuf}), zeroing all inputs (\texttt{inf\_zero}), or retraining \texttt{S1\_ext\_B0} with globally shuffled Meta-Train embeddings (\texttt{S1\_ext\_B0\_shuf}) matches or exceeds true MiniLM column names on \texttt{FS-16}/\texttt{FS-32} and reproduces the entire \texttt{tic-tac-toe} drop at \texttt{FS-64}.}
-\label{tab:sem_controls}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{lccccccc}
-\toprule
-\textbf{Model / Control Condition} & \textbf{FS-16 (18)} & \textbf{FS-16 $\Delta$ vs.\ Base} & \textbf{FS-32 (18)} & \textbf{FS-64 (18)} & \textbf{\texttt{tic-tac-toe} FS-64} & \textbf{FS-64+MCAR30} & \textbf{Full-Shot (18)} \\
-\midrule
-Official TabICLv2 (B0) & 0.7207 & --- & 0.7608 & \textbf{0.8128} & \textbf{0.9802} & 0.7240 & \textbf{0.8843} \\
-\texttt{S1\_ext\_B0} (\textbf{real} names) & 0.7325 & $+.0117$ ($p{=}.043$) & 0.7682 & 0.8041 & 0.7070 ($-.2732$) & 0.7271 & 0.8840 \\
-\texttt{S1\_ext\_B0} (\texttt{inf\_shuf}) & 0.7326 & $+.0119$ ($p{=}.099$) & 0.7672 & 0.8008 & 0.7020 ($-.2781$) & 0.7260 & 0.8839 \\
-\texttt{S1\_ext\_B0} (\texttt{inf\_zero}) & 0.7334 & $+.0126$ ($p{=}.043$) & 0.7687 & 0.8007 & 0.7040 ($-.2761$) & 0.7254 & 0.8838 \\
-\texttt{S1\_ext\_B0\_shuf} (retrain shuf, eval shuf) & \textbf{0.7356} & $+.0149$ ($p_{\text{Holm}}{=}.031$) & 0.7690 & 0.8037 & 0.7311 ($-.2491$) & 0.7259 & 0.8840 \\
-\texttt{S1\_ext\_B0\_shuf} (retrain shuf, eval real) & 0.7348 & $+.0141$ ($p{=}.009$) & \textbf{0.7705} & 0.8023 & --- & 0.7284 & 0.8840 \\
-\midrule
-Missingness-only (\texttt{m3\_clf}) & 0.7104 & --- & 0.7547 & 0.8128 & 0.9618 & 0.7418 & 0.8840 \\
-\texttt{S1\_ext} (\textbf{real} names, vs.\ \texttt{m3\_clf}) & 0.7302 & $+.0198$ ($p_{\text{Holm}}{=}.009$) & 0.7686 & 0.8034 & 0.7349 ($-.2453$) & \textbf{0.7439} & 0.8841 \\
-\texttt{S1\_ext} (\texttt{inf\_shuf}, vs.\ \texttt{m3\_clf}) & 0.7295 & $+.0191$ ($p{=}.004$) & 0.7658 & 0.8033 & 0.7259 ($-.2543$) & 0.7420 & 0.8840 \\
-\bottomrule
-\end{tabular}}
-\end{table}
-
-At first glance, the $2\times 2$ factorial breakdown (Table~\ref{tab:sem18}, Appendix~\ref{app:extra_figs}) looks encouraging: $w(N)$ removes full-shot drift (bounding \texttt{S1\_ext} within $[-0.0010, +0.0005]$ of B0), and \texttt{S1\_ext\_B0} lifts 18-table \texttt{FS-16} AUC by $+0.0117$ ($p_{\text{raw}}=0.0432$). However, three controls refute a semantic attribution:
-\begin{enumerate}
-    \item \textbf{Shuffled- and zero-input controls match or exceed real column names (Table~\ref{tab:sem_controls}):} Evaluating the same trained \texttt{S1\_ext\_B0} with globally shuffled (\texttt{inf\_shuf}, $0.7326$) or all-zero embeddings (\texttt{inf\_zero}, $0.7334$, $p=0.966$ vs.\ real) yields indistinguishable \texttt{FS-16} AUC; retraining with shuffled embeddings (\texttt{S1\_ext\_B0\_shuf}) scores even higher ($0.7356$, $p_{\text{Holm}}=0.0308$), and the same holds atop \texttt{m3\_clf} ($0.7302$ vs.\ $0.7295$, $p=0.347$). Trainable \texttt{Linear}/\texttt{LayerNorm} bias terms under 15\% embedding dropout emit a $w(N)$-decaying real-OpenML bias even for zero inputs (only a tiny secondary real-embedding effect appears at \texttt{FS-64}: $+0.0034$ vs.\ \texttt{inf\_zero}, $p=0.0034$).
-    \item \textbf{\texttt{tic-tac-toe} collapse is also input-agnostic:} At \texttt{FS-64}, \texttt{tic-tac-toe} drops from $0.9802$ to $0.7070$ under real names, but \texttt{inf\_shuf} ($0.7020$) and \texttt{inf\_zero} ($0.7040$) trigger the exact same collapse---proving the culprit is the $w(N)$-scaled \texttt{ColEmbedding} bias residual disrupting combinatorial board logic, not lexical similarity.
-    \item \textbf{Split provenance and multiplicity:} \texttt{S1\_ext\_B0}'s \texttt{FS-16} gain concentrates on \texttt{orig\_8} ($+0.0229$, $p=0.0078$) while staying non-significant on untouched \texttt{new\_10} ($+0.0028$, $p=0.557$) and failing Holm correction overall ($p_{\text{Holm}}=0.173$); on \texttt{FS-64+MCAR30}, \texttt{m3\_clf} drives $\sim 90\%$ of the $+0.0198$ gain ($p=0.52$ for the adapter).
-\end{enumerate}
-Methodological takeaway: always pair real-table-trained semantic adapters with shuffled and zero-input controls, and use strictly bias-free projections without embedding dropout to isolate lexical semantics from domain calibration.
+\paragraph{Cautionary Negative Result on Column-Name Semantic Adapters (Appendix~\ref{app:sem_neg}).}
+We also investigated a lightweight, zero-initialized 0.76\,MB \texttt{all-MiniLM-L6-v2} column-name adapter (\texttt{SemanticAdapter}) with smooth context-size decay $w(N)=(1+(N/128)^2)^{-1}$ across 18 disjoint OpenML datasets. Although it initially appeared to improve \texttt{FS-16} AUC ($+0.0117$, $p_{\text{raw}}=0.043$, $p_{\text{Holm}}=0.173$), rigorous shuffled-embedding ($+0.0119$), all-zero input ($+0.0126$), and retrained-shuffled ($+0.0149$, $p_{\text{Holm}}=0.031$) controls match or exceed real column names and reproduce the entire \texttt{FS-64} \texttt{tic-tac-toe} drop ($-0.273$ vs.\ $-0.276$), showing that biased adapters under embedding dropout emit an input-agnostic real-table calibration bias rather than true lexical semantics. Full design, controls, and split breakdown are documented in Appendix~\ref{app:sem_neg}.
 
 \section{Limitations, Threats to Validity, and Conclusion}
 \label{sec:conclusion}
@@ -471,7 +433,7 @@ By upgrading an existing 28M tabular foundation model via 2.73--2.86\,MB delta c
 \label{app:details}
 
 \paragraph{Training Hyperparameters.}
-All missingness post-training runs (\texttt{m0}--\texttt{m4}, \texttt{m1\_qmask}, \texttt{m1c}) use AdamW ($\beta_1=0.9, \beta_2=0.999$, weight decay $0.01$, gradient clip $1.0$), cosine learning rate decay with 50-step linear warmup, base LR $1\times 10^{-4}$ for LoRA ($r=8, \alpha=16$ across all 84 linear projections), and $10\times$ differential LR ($1\times 10^{-3}$) for zero-initialized branches (\texttt{nan\_lin}, \texttt{hier\_bias}, \texttt{ccmm\_head}, \texttt{fourier\_embed}). Sequence length is $1{,}024$, max features $64$, effective batch size $32$ (micro-batch $4$), missingness application probability $0.70$, and extra CCMM mask probability $0.15$, trained in FP32 for $5{,}000$ steps with seed 42. All diagnostic semantic-adapter runs (Section~\ref{sec:sem_neg}) freeze the 28M backbone (and any base missingness weights) and train only \texttt{SemanticAdapter} (bottleneck $128$, dropout $0.2$, AdamW LR $3\times 10^{-4}$, weight decay $0.05$, 600 steps, 8 episodes/step, log-uniform $N \in [16, 512]$, prior decay $N_0 = 128$).
+All missingness post-training runs (\texttt{m0}--\texttt{m4}, \texttt{m1\_qmask}, \texttt{m1c}) use AdamW ($\beta_1=0.9, \beta_2=0.999$, weight decay $0.01$, gradient clip $1.0$), cosine learning rate decay with 50-step linear warmup, base LR $1\times 10^{-4}$ for LoRA ($r=8, \alpha=16$ across all 84 linear projections), and $10\times$ differential LR ($1\times 10^{-3}$) for zero-initialized branches (\texttt{nan\_lin}, \texttt{hier\_bias}, \texttt{ccmm\_head}, \texttt{fourier\_embed}). Sequence length is $1{,}024$, max features $64$, effective batch size $32$ (micro-batch $4$), missingness application probability $0.70$, and extra CCMM mask probability $0.15$, trained in FP32 for $5{,}000$ steps with seed 42. All diagnostic semantic-adapter runs (Appendix~\ref{app:sem_neg}) freeze the 28M backbone (and any base missingness weights) and train only \texttt{SemanticAdapter} (bottleneck $128$, dropout $0.2$, AdamW LR $3\times 10^{-4}$, weight decay $0.05$, 600 steps, 8 episodes/step, log-uniform $N \in [16, 512]$, prior decay $N_0 = 128$).
 
 \paragraph{Cross-Family Baselines (TabPFN Checkpoints).}
 For peer-generation TabPFNv2 \citep{hollmann2025tabpfn}, we use the official \texttt{tabpfn} Python package with \texttt{ModelVersion.V2} (\texttt{TabPFNClassifier} and \texttt{TabPFNRegressor}, $E{=}4$, \texttt{random\_state=42}). For the next-generation regression reference (TabPFN-v3), we evaluate the 233\,MB Prior Labs default v3 regressor checkpoint (\texttt{tabpfn-v3-regressor-v3\_default.ckpt}, $E{=}4$) distributed via the \texttt{tabpfn} package under identical 5-fold splits and missingness masks (no v3 classifier checkpoint was available in the local package distribution at evaluation time).
@@ -543,7 +505,7 @@ DeltaTabICL M4 (+Fourier) & 0.6324 ($p{=}.005$) & 0.7998 ($p{=}.182$) & 0.3695 (
 \end{tabular}}
 \end{table}
 
-\section{Additional Benchmarks, Latency Profiling, and Semantic Breakdown}
+\section{Additional Benchmarks, Latency Profiling, and 6,000-Row Check}
 \label{app:extra_figs}
 
 \begin{table}[ht]
@@ -611,6 +573,47 @@ LightGBM & 0.3799 & 0.6613 & 0.6207 & & & & \\
 \end{tabular}}
 \end{table}
 
+\section{Cautionary Negative Result on Column-Name Semantic Adapters}
+\label{app:sem_neg}
+
+Because TabICLv2 strips column headers into anonymous indices, we investigated whether attaching a lightweight, zero-initialized \texttt{SemanticAdapter} (197K parameters, 0.76\,MB) could improve extreme few-shot cold start ($N \in \{16, 32, 64\}$) while preserving large-sample accuracy. Given column names $\mathcal{C}$, we normalize identifiers, filter anonymous names (\texttt{V1}, \texttt{col\_0}), and encode unique headers via frozen \texttt{all-MiniLM-L6-v2} \citep{reimers2019sentencebert} ($\mathbf{e}_j \in \mathbb{R}^{384}$). Grouped column embeddings $\mathbf{E}_g \in \mathbb{R}^{g \times 384}$ pass through a bottleneck MLP (\texttt{Linear}$_{\text{bias=True}} \rightarrow$ \texttt{LayerNorm} $\rightarrow$ \texttt{GELU} $\rightarrow$ \texttt{Dropout}) and a zero-initialized output projection $\mathbf{W}_{\text{sem}}$ (\texttt{bias=False}) into \texttt{ColEmbedding}, modulated by a smooth prior-decay envelope:
+\begin{equation}
+    w(N) = \frac{1}{1 + (N / N_0)^2}, \qquad \Delta\mathbf{h}^{\text{sem}}_g(N) = w(N) \cdot \mathbf{W}_{\text{sem}}\big(\text{MLP}(\mathbf{E}_g)\big),
+    \label{eq:decay}
+\end{equation}
+with $N_0 = 128$ ($w(16)=0.985$, $w(800)=0.025$; an optional learned context gate yielded virtually identical scores). We meta-train \texttt{SemanticAdapter} (freezing the backbone, 600 steps, log-uniform $N \in [16, 512]$, 15\% embedding dropout) on 39 disjoint OpenML tables (TabArena + OpenML-CC18 \citep{bischl2021openmlcc18}, deduplicated by ID, name, and schema) atop either frozen B0 (\texttt{S1\_ext\_B0}, 0.76\,MB) or frozen \texttt{m3\_clf} (\texttt{S1\_ext}, 3.57\,MB), and evaluate on 18 held-out OpenML tables: 8 original TabArena tables (\texttt{orig\_8}, previously used in pre-decay ablations where cell-level text dropped Full-Shot AUC by $-0.0551$) plus 10 strictly untouched OpenML tables (\texttt{new\_10}; Appendix~\ref{app:datasets}).
+
+\begin{table}[ht]
+\centering
+\caption{\textbf{Causal-Attribution Negative Controls for \texttt{SemanticAdapter} (18 Held-Out Datasets, ROC-AUC $\uparrow$, 5 repeats).} Globally shuffling column embeddings at inference (\texttt{inf\_shuf}), zeroing all inputs (\texttt{inf\_zero}), or retraining \texttt{S1\_ext\_B0} with globally shuffled Meta-Train embeddings (\texttt{S1\_ext\_B0\_shuf}) matches or exceeds true MiniLM column names on \texttt{FS-16}/\texttt{FS-32} and reproduces the entire \texttt{tic-tac-toe} drop at \texttt{FS-64}.}
+\label{tab:sem_controls}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccccc}
+\toprule
+\textbf{Model / Control Condition} & \textbf{FS-16 (18)} & \textbf{FS-16 $\Delta$ vs.\ Base} & \textbf{FS-32 (18)} & \textbf{FS-64 (18)} & \textbf{\texttt{tic-tac-toe} FS-64} & \textbf{FS-64+MCAR30} & \textbf{Full-Shot (18)} \\
+\midrule
+Official TabICLv2 (B0) & 0.7207 & --- & 0.7608 & \textbf{0.8128} & \textbf{0.9802} & 0.7240 & \textbf{0.8843} \\
+\texttt{S1\_ext\_B0} (\textbf{real} names) & 0.7325 & $+.0117$ ($p{=}.043$) & 0.7682 & 0.8041 & 0.7070 ($-.2732$) & 0.7271 & 0.8840 \\
+\texttt{S1\_ext\_B0} (\texttt{inf\_shuf}) & 0.7326 & $+.0119$ ($p{=}.099$) & 0.7672 & 0.8008 & 0.7020 ($-.2781$) & 0.7260 & 0.8839 \\
+\texttt{S1\_ext\_B0} (\texttt{inf\_zero}) & 0.7334 & $+.0126$ ($p{=}.043$) & 0.7687 & 0.8007 & 0.7040 ($-.2761$) & 0.7254 & 0.8838 \\
+\texttt{S1\_ext\_B0\_shuf} (retrain shuf, eval shuf) & \textbf{0.7356} & $+.0149$ ($p_{\text{Holm}}{=}.031$) & 0.7690 & 0.8037 & 0.7311 ($-.2491$) & 0.7259 & 0.8840 \\
+\texttt{S1\_ext\_B0\_shuf} (retrain shuf, eval real) & 0.7348 & $+.0141$ ($p{=}.009$) & \textbf{0.7705} & 0.8023 & --- & 0.7284 & 0.8840 \\
+\midrule
+Missingness-only (\texttt{m3\_clf}) & 0.7104 & --- & 0.7547 & 0.8128 & 0.9618 & 0.7418 & 0.8840 \\
+\texttt{S1\_ext} (\textbf{real} names, vs.\ \texttt{m3\_clf}) & 0.7302 & $+.0198$ ($p_{\text{Holm}}{=}.009$) & 0.7686 & 0.8034 & 0.7349 ($-.2453$) & \textbf{0.7439} & 0.8841 \\
+\texttt{S1\_ext} (\texttt{inf\_shuf}, vs.\ \texttt{m3\_clf}) & 0.7295 & $+.0191$ ($p{=}.004$) & 0.7658 & 0.8033 & 0.7259 ($-.2543$) & 0.7420 & 0.8840 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+At first glance, the $2\times 2$ factorial breakdown (Table~\ref{tab:sem18}) looks encouraging: $w(N)$ removes full-shot drift (bounding \texttt{S1\_ext} within $[-0.0010, +0.0005]$ of B0), and \texttt{S1\_ext\_B0} lifts 18-table \texttt{FS-16} AUC by $+0.0117$ ($p_{\text{raw}}=0.0432$). However, three controls refute a semantic attribution:
+\begin{enumerate}
+    \item \textbf{Shuffled- and zero-input controls match or exceed real column names (Table~\ref{tab:sem_controls}):} Evaluating the same trained \texttt{S1\_ext\_B0} with globally shuffled (\texttt{inf\_shuf}, $0.7326$) or all-zero embeddings (\texttt{inf\_zero}, $0.7334$, $p=0.966$ vs.\ real) yields indistinguishable \texttt{FS-16} AUC; retraining with shuffled embeddings (\texttt{S1\_ext\_B0\_shuf}) scores even higher ($0.7356$, $p_{\text{Holm}}=0.0308$), and the same holds atop \texttt{m3\_clf} ($0.7302$ vs.\ $0.7295$, $p=0.347$). Trainable \texttt{Linear}/\texttt{LayerNorm} bias terms under 15\% embedding dropout emit a $w(N)$-decaying real-OpenML bias even for zero inputs (only a tiny secondary real-embedding effect appears at \texttt{FS-64}: $+0.0034$ vs.\ \texttt{inf\_zero}, $p=0.0034$).
+    \item \textbf{\texttt{tic-tac-toe} collapse is also input-agnostic:} At \texttt{FS-64}, \texttt{tic-tac-toe} drops from $0.9802$ to $0.7070$ under real names, but \texttt{inf\_shuf} ($0.7020$) and \texttt{inf\_zero} ($0.7040$) trigger the exact same collapse---proving the culprit is the $w(N)$-scaled \texttt{ColEmbedding} bias residual disrupting combinatorial board logic, not lexical similarity.
+    \item \textbf{Split provenance and multiplicity:} \texttt{S1\_ext\_B0}'s \texttt{FS-16} gain concentrates on \texttt{orig\_8} ($+0.0229$, $p=0.0078$) while staying non-significant on untouched \texttt{new\_10} ($+0.0028$, $p=0.557$) and failing Holm correction overall ($p_{\text{Holm}}=0.173$); on \texttt{FS-64+MCAR30}, \texttt{m3\_clf} drives $\sim 90\%$ of the $+0.0198$ gain ($p=0.52$ for the adapter).
+\end{enumerate}
+Methodological takeaway: always pair real-table-trained semantic adapters with shuffled and zero-input controls, and use strictly bias-free projections without embedding dropout to isolate lexical semantics from domain calibration.
+
 \begin{table}[ht]
 \centering
 \caption{\textbf{Diagnostic Semantic Adapter Benchmark on 18 Disjoint OpenML Datasets ($2\times 2$ Factorial Split + \texttt{orig\_8} vs.\ \texttt{new\_10}, ROC-AUC $\uparrow$, 5 repeats).} Parentheses show $(\Delta \text{ vs.\ B0}, \text{raw Wilcoxon } p, \text{Win/Tie/Loss})$. Because \texttt{orig\_8} was touched in earlier pre-decay ablations, we report the strictly untouched \texttt{new\_10} subset separately. Across the four few-shot regimes, \texttt{S1\_ext\_B0} vs.\ B0 at \texttt{FS-16} does not survive Holm correction ($p_{\text{raw}}=0.043$, $p_{\text{Holm}}=0.173$, 95\% CI $[-0.0012, +0.0232]$), and shuffled/zero-input controls (Table~\ref{tab:sem_controls}) show the cold-start shift is predominantly input-agnostic. $^*$On \texttt{FS-64}, a single outlier (\texttt{tic-tac-toe}, $-0.2732$ / $-0.2453$) pulls the mean negative while the median stays positive.}
@@ -666,7 +669,7 @@ Missingness-only (\texttt{m3\_clf}) & 0.7657 ($-.0210, p{=}.28$) & 0.8126 ($-.01
 363628 & customer\_satisfaction\_airline & 1000 & 21 & 0.01\% & 363693 & physiochemical\_protein & 1000 & 9 & 9 \\
 363629 & diabetes & 768 & 8 & 0.0\% & 363698 & QSAR\_fish\_toxicity & 907 & 6 & 6 \\
 363630 & Diabetes130US & 1000 & 47 & 4.17\% & 363708 & wine\_quality & 1000 & 12 & 11 \\
-363632 & E-CommerceShippingData & 1000 & 10 & 0.0\% & \multicolumn{5}{c}{\emph{--- 18 Disjoint OpenML Datasets (Sec.~\ref{sec:sem_neg}) ---}} \\
+363632 & E-CommerceShippingData & 1000 & 10 & 0.0\% & \multicolumn{5}{c}{\emph{--- 18 Disjoint OpenML Datasets (App.~\ref{app:sem_neg}) ---}} \\
 363671 & Fitness\_Club & 1000 & 6 & 0.25\% & \multicolumn{5}{l}{\textbf{Orig.\ 8 (TabArena):} \texttt{bank-marketing}, \texttt{credit-g},} \\
 363673 & GiveMeSomeCredit & 1000 & 10 & 2.24\% & \multicolumn{5}{l}{\texttt{customer\_satisfaction\_airline}, \texttt{E-CommerceShippingData},} \\
 363674 & hazelnut-spread-contaminant & 1000 & 30 & 0.0\% & \multicolumn{5}{l}{\texttt{HR\_Analytics\_Job\_Change}, \texttt{in\_vehicle\_coupon},} \\
