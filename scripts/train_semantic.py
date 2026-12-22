@@ -216,6 +216,8 @@ def main():
     ap.add_argument("--sem_mode", choices=["both", "col_only", "cell_only"], default="both", help="Channel ablation mode")
     ap.add_argument("--max_train", type=int, default=512, help="Max train rows per episode for log-uniform sampling")
     ap.add_argument("--miss_prob", type=float, default=0.35, help="Prob of extra Kumo missingness during semantic episodes")
+    ap.add_argument("--control_mode", choices=["none", "shuffled", "constant"], default="none",
+                    help="Negative control: 'shuffled' globally permutes col_sem across Meta-Train; 'constant' replaces with mean unit vector")
     ap.add_argument("--log_every", type=int, default=50)
     ap.add_argument("--save_every", type=int, default=200)
     ap.add_argument("--seed", type=int, default=42)
@@ -245,6 +247,27 @@ def main():
     t0 = time.time()
     pool = prepare_semantic_pool(all_items, encoder, include_names=train_names)
     encoder.save_cache()
+    if args.control_mode != "none":
+        ctrl_rng = np.random.RandomState(args.seed + 9999)
+        all_vecs = np.concatenate([d["col_sem"] for d in pool], axis=0)
+        nonzero_mask = np.linalg.norm(all_vecs, axis=1) > 1e-6
+        nz_vecs = all_vecs[nonzero_mask].copy()
+        if args.control_mode == "shuffled":
+            perm = ctrl_rng.permutation(len(nz_vecs))
+            repl = nz_vecs[perm]
+        else:
+            mean_v = nz_vecs.mean(axis=0, keepdims=True)
+            mean_v = mean_v / (np.linalg.norm(mean_v, axis=1, keepdims=True) + 1e-8)
+            repl = np.repeat(mean_v, len(nz_vecs), axis=0)
+        cursor = 0
+        for d in pool:
+            cs = d["col_sem"].copy()
+            for j in range(cs.shape[0]):
+                if np.linalg.norm(cs[j]) > 1e-6:
+                    cs[j] = repl[cursor]
+                    cursor += 1
+            d["col_sem"] = cs
+        print(f"[sem_train] Applied control_mode='{args.control_mode}' across {cursor} non-zero Meta-Train column vectors!")
     print(f"[sem_train] Prepared {len(pool)} disjoint Meta-Train datasets in {time.time() - t0:.1f}s "
           f"(held-out test={n_heldout} datasets strictly untouched!)")
 

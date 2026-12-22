@@ -1,6 +1,6 @@
 ﻿# DeltaTabICL
 
-**Weight-Compatible Continual Post-Training of Tabular In-Context Learners for Missingness, Shift, and Semantics**
+**Weight-Compatible Continual Post-Training of Tabular In-Context Learners for Missingness, Shift, and Zero-Shot Imputation**
 
 [English](README.md) | [中文说明](README_zh.md)
 
@@ -10,13 +10,12 @@
 [![Paper](https://img.shields.io/badge/Paper-PDF-b31b1b.svg)](paper/main.pdf)
 [![HuggingFace](https://img.shields.io/badge/HuggingFace-Delta%20Weights-yellow.svg)](https://huggingface.co/Yuri-Mizuki/DeltaTabICL)
 
-> **DeltaTabICL** upgrades frozen **TabICLv2 (28M)** via **strictly zero-initialized continual post-training (2.73–3.57 MB delta checkpoints)**, guaranteeing exact Step-0 equivalence (`max_abs_diff < 2.3e-5`) and preserving clean-table accuracy within tight bootstrap bounds (`95% CI [-0.0001, +0.0017]` nRMSE).
+> **DeltaTabICL** upgrades frozen **TabICLv2 (28M)** via **strictly zero-initialized continual post-training (2.73–2.80 MB core delta checkpoints)**, guaranteeing exact Step-0 equivalence (`max_abs_diff < 2.3e-5`) and preserving clean-table accuracy within tight bootstrap bounds (`95% CI [-0.0001, +0.0017]` nRMSE).
 >
-> Across **36 TabArena datasets** (25 classification, 11 regression) and **18 strictly unseen semantic datasets**, controlled ablations establish four transferable findings:
+> Across **36 TabArena datasets** (25 classification, 11 regression) and an **18-table disjoint OpenML diagnostic suite**, controlled ablations establish three main findings:
 > 1. **Zero-Init PEFT Matches Full Fine-Tuning at 1/40th the Parameters**: 2.73 MB rank-8 LoRA + `NaN`-entry (**M1**) achieves Holm-corrected symmetric regression gains across all 4 missingness mechanisms (`p_Holm ≤ 0.0068`), generalizes zero-shot to multivariate logistic MAR (`p ≤ 0.0068`), and matches 29.2M-parameter **Full-FT** (117 MB; `p ≥ 0.10` across all 4 regimes) while avoiding Full-FT's lack of shift recovery.
-> 2. **Causal Discovery — Asymmetric Query-Side Masking Drives Shift Robustness**: Under *test-time missingness shift* (clean train → 50% MCAR test), adding a zero-parameter 15% random mask strictly to query rows during training (**M1+QueryMask15**, 2.73 MB) accounts for essentially all of the shift recovery of **M1+CCMM** (`-14.4% / -19.2%`) and **M3** (`-14.4% / -21.0%`), reaching **`-14.3%` regression nRMSE (`0.8707 → 0.7459`, `p=0.0020`)** and **`-19.6%` classification Log-Loss (`0.5533 → 0.4447`, `p<1e-4`)** — outperforming missingness-augmented tuned GBDTs and TabPFNv2 while slashing `TF_row` clean-vs-missing cosine distance by **22.4%–26.2%**. Attaching **CCMM** (**M1+CCMM / M4**) independently unlocks single-pass zero-shot `impute()` (`-8.2%` to `-13.4%` RMSE vs Mean in 27–41 ms, 9–18× faster than MissForest).
-> 3. **Actionable Engineering Pitfalls & Negative Findings**: `bfloat16` autocast under repeated mean imputation triggers severe attention collapse even on frozen official TabICLv2 (`0.7940 → 0.4417` AUC on `GiveMeSomeCredit`), categorical `-1` codes must be protected from numeric `nanmean` collisions, two-stage *impute-then-predict* hurts MNAR accuracy (confirming Le Morvan et al., 2021), and explicit hierarchical attention biases (**HierAttn**) add `+20.3%` SDPA latency without significant shift lift over **M1+QueryMask15 / M1+CCMM**.
-> 4. **Modular Phase B Schema Semantics with Smooth Prior Decay**: Freezing Phase A and training a 0.69%-parameter `all-MiniLM-L6-v2` column-name adapter with $w(N)=(1+(N/128)^2)^{-1}$ improves extreme few-shot AUC on 18 unseen tables (`+0.0198` at `N=16`, `p=0.0023` vs Phase A; `+0.0198`, `p=0.0019` on `FS-64+MCAR30` vs B0) with tight full-shot equivalence (`-0.0002`, `95% CI [-0.0010, +0.0005]`).
+> 2. **Asymmetric Query-Side Masking Drives Shift Robustness Across MCAR & Non-MCAR Shifts; CCMM Unlocks Zero-Shot Imputation**: Under *test-time missingness shift* (clean train → corrupted test), adding a zero-parameter 15% random mask strictly to query rows during training (**M1+QueryMask15**, 2.73 MB) accounts for essentially all shift recovery across both MCAR (`asym_test_mcar_50`: **`-14.3%` reg. nRMSE**, `p=0.0020`; **`-19.6%` clf. Log-Loss**, `p<1e-4`) and three non-MCAR shifts (Block, MNAR censoring, and target-correlated MNAR; `p_Holm ≤ 0.0049` reg., `p_Holm ≤ 0.0016` clf. Log-Loss) — outperforming missingness-augmented tuned GBDTs, TabPFNv2, clean-fit impute-then-predict pipelines, and even an oracle zero-training context-drop control (`B0 ctx-drop 50%`) on reg. nRMSE (`p=0.032`) and clf. AUC (`p=0.034`). Attaching **CCMM** (**M1+CCMM**, 2.80 MB) independently enables single-pass zero-shot `impute()` (`-8.2%` to `-13.4%` RMSE vs Mean in 21.6–40.8 ms, 9–18× faster than MissForest).
+> 3. **Actionable Engineering Pitfalls & Cautionary Negative Findings**: `bfloat16` autocast under repeated mean imputation triggers severe attention collapse even on frozen official TabICLv2 (`0.7940 → 0.4417` AUC on `GiveMeSomeCredit`), categorical `-1` codes must be protected from numeric `nanmean` collisions, two-stage *impute-then-predict* and 2-pass self-imputation hurt MNAR accuracy, and explicit hierarchical attention biases (**HierAttn**) add `+20.3%` SDPA latency without significant shift lift. Finally, on 18 disjoint OpenML tables, shuffled- and zero-input controls show that apparent few-shot gains from a 0.76 MB MiniLM column-name adapter (`+0.0117` at `FS-16`) persist identically under shuffled or all-zero embeddings (`+0.0119`–`+0.0149`), reflecting an input-agnostic real-table bias residual rather than lexical column semantics.
 
 ---
 
@@ -27,8 +26,8 @@
 | **`M1`** (LoRA + `NaN`-entry) | **2.73 MB** | `+8.0%` (`≈0%` merged) | Pure symmetric missingness accuracy & minimum latency |
 | **`M1+QueryMask15`** (+15% query mask, no CCMM) | **2.73 MB** | `+8.0%` (`≈0%` merged) | **Simplest, zero-extra-parameter recipe for test-time missingness shift** |
 | **`M1+CCMM`** (+CCMM head, no HierAttn) | **2.80 MB** | `+7.5%` (same-session) | **Unified low-latency default for shift robustness + zero-shot `impute()`** |
-| **`M3` / `M4`** (+HierAttn / +Fourier) | 2.81–2.86 MB | `+30.4%` / `+32.5%` | Best continuous `impute()` (`M4`: `-13.4%` RMSE) or attention diagnostics (`M3`) |
-| **`S1_ext`** (Phase B, Col+Decay on `m3_clf`) | 3.57 MB | `+54.1%` | Extreme few-shot cold start (`N=16, 32`) on domain tables with distinct column names |
+| **`M3` / `M4`** (+HierAttn / +Fourier) | 2.81–2.86 MB | `+30.4%` / `+32.5%` | Best continuous `impute()` (`M4`: `-13.4%` RMSE); ablated extensions |
+| `S1_ext_B0` / `S1_ext` (Diagnostic, negative result) | 0.76 / 3.57 MB | `+54.1%` (`S1_ext`) | Diagnostic study only — see Section 5.1 (not recommended for deployment) |
 
 ---
 
@@ -70,10 +69,10 @@
 - **Two-Stage Impute-then-Predict Fails on MNAR**: Preprocessing with KNNImputer (`+0.0397`), MICE (`+0.0118`), or MissForest (`+0.0174`, `+1.65s/fold`) before frozen `B0` degrades average regression nRMSE across the 4 regimes, whereas 1-pass `DeltaTabICL M1` improves all 4 regimes significantly (`p_Holm ≤ 0.0068`).
 - **Large-Table Extrapolation (6,000 rows, zero retraining)**: `M1` maintains `-0.0098` MCAR and `-0.0058` MNAR Informative regression gains over `B0` (`-0.0558` vs LightGBM).
 
-### 3. Zero-Shot Imputation & Phase B Semantic Adaptation
+### 3. Zero-Shot Imputation & Cautionary Negative Result on Column-Name Semantics
 
-- **Zero-Shot `impute()` (30% MCAR)**: `M3` / `M4` cut standardized RMSE by **-8.2% to -13.4%** vs Mean in **27–41 ms/table** (9–18× faster than MissForest, avoiding MICE divergence on collinear tables).
-- **Phase B (`DeltaTabICL-Semantic`, 39 Meta-Train → 18 Unseen Datasets)**: `S1_ext` (`all-MiniLM-L6-v2` column-only + decay $N_0=128$) improves extreme few-shot AUC over frozen Phase A (`+0.0198`, `p=0.0023` at `N=16`; `+0.0139`, `p=0.0432` at `N=32`), reaches `0.7439` (`+0.0198`, `p=0.0019`, 15/18 wins; 3-seed `0.7422 ± 0.0015`) on `FS-64+MCAR30`, and eliminates full-shot drift (`0.8841` vs `0.8843`, 3-seed `0.8840 ± 0.0001`).
+- **Zero-Shot `impute()` (30% MCAR)**: `M1+CCMM` / `M3` / `M4` cut standardized RMSE by **-8.2% to -13.4%** vs Mean in **21.6–40.8 ms/table** (9–18× faster than MissForest, avoiding MICE divergence on collinear tables).
+- **Cautionary Negative Result (`SemanticAdapter`, 18 Held-Out OpenML Tables)**: A 0.76 MB MiniLM column-name adapter with smooth decay $w(N)=(1+(N/128)^2)^{-1}$ (`S1_ext_B0`) appears to lift `FS-16` AUC (`+0.0117`, `p_raw=0.043`, `p_Holm=0.173`), but shuffled-embedding (`+0.0119`), all-zero input (`+0.0126`), and retrained-shuffled (`+0.0149`, `p_Holm=0.031`) negative controls match or exceed real column names and reproduce the entire `tic-tac-toe` collapse at `FS-64` (`-0.273` real vs `-0.276` zero-input). Always pair real-table semantic adapters with shuffled/zero-input controls.
 
 <p align="center">
   <img src="paper/figures/fig_architecture.png" width="94%" alt="DeltaTabICL Dual-Stage Architecture" />
@@ -136,6 +135,11 @@ DeltaTabICL/
 │   ├── inference.py             # NaN-preserving preprocessing & strict FP32 Latin ensemble inferencer
 │   └── eval_data.py             # TabArena v0.1 / OpenML benchmark loader
 ├── scripts/                     # Training, evaluation, causal controls, and figure generation scripts
+│   ├── train_post.py            # Core continual post-training (M0-M4, M1+QueryMask15, M1+CCMM, Full-FT)
+│   ├── eval_miss.py             # Main symmetric missingness & shift evaluator
+│   ├── eval_asym_nonmcar.py     # Non-MCAR test-time shift benchmark (Block, MNAR Censor, MNAR Inf.)
+│   ├── eval_semantic_controls.py# Shuffled- and zero-input negative controls for SemanticAdapter
+│   └── launchers/               # Shell scripts for multi-arm / multi-seed ablation runs
 ├── tests/                       # 10 unit tests covering Step-0 equivalence, gradients, delta reload, impute()
 ├── paper/                       # TMLR / arXiv LaTeX sources (`main.tex`, `tmlr_blind.tex`) & vector figures
 └── results/                     # JSON benchmark outputs, summary markdown tables, and figures

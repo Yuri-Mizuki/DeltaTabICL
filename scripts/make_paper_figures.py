@@ -42,9 +42,9 @@ plt.rcParams.update({
 
 
 def make_architecture_figure():
-    fig, ax = plt.subplots(figsize=(10.6, 4.75))
+    fig, ax = plt.subplots(figsize=(10.6, 3.85))
     ax.set_xlim(0, 10.6)
-    ax.set_ylim(0, 4.75)
+    ax.set_ylim(0, 3.85)
     ax.axis("off")
 
     def box(x, y, w, h, title, body, fc, ec, title_color="#111827", lw=1.4, fontsize=8.2):
@@ -55,15 +55,15 @@ def make_architecture_figure():
         )
         ax.add_patch(rect)
         if body:
-            top_pad = 0.12 if h < 0.85 else 0.18
-            body_shift = 0.09 if h < 0.85 else 0.14
+            top_pad = 0.11 if h < 0.85 else 0.16
+            body_shift = 0.09 if h < 0.85 else 0.13
             ax.text(x + w / 2, y + h - top_pad, title, ha="center", va="top",
-                    fontsize=fontsize + 0.4, fontweight="bold", color=title_color)
+                    fontsize=fontsize + 0.35, fontweight="bold", color=title_color)
             ax.text(x + w / 2, y + h / 2 - body_shift, body, ha="center", va="center",
-                    fontsize=fontsize - 0.5, color="#1f2937", linespacing=1.22)
+                    fontsize=fontsize - 0.55, color="#1f2937", linespacing=1.22)
         else:
             ax.text(x + w / 2, y + h / 2, title, ha="center", va="center",
-                    fontsize=fontsize + 0.4, fontweight="bold", color=title_color)
+                    fontsize=fontsize + 0.35, fontweight="bold", color=title_color)
 
     def arrow(x1, y1, x2, y2, color="#374151", ls="-", lw=1.4):
         ax.annotate(
@@ -72,88 +72,60 @@ def make_architecture_figure():
                             color=color, linestyle=ls, linewidth=lw),
         )
 
-    # Phase A container (raised slightly to leave clean routing corridor y=1.40..1.85)
-    p_a = patches.FancyBboxPatch((2.15, 1.88), 8.25, 2.72,
+    # Core DeltaTabICL container
+    p_a = patches.FancyBboxPatch((2.15, 1.08), 8.25, 2.62,
                                  boxstyle="round,pad=0.06,rounding_size=0.12",
                                  facecolor="#f8fafc", edgecolor="#3b82f6", linewidth=1.2, linestyle="--")
     ax.add_patch(p_a)
-    ax.text(2.30, 4.48, "Phase A: Missingness Adaptation (4-Family Priors, LoRA-84, QueryMask15, 2.73–2.86 MB, FP32)",
-            fontsize=8.3, fontweight="bold", color="#1d4ed8", va="top")
-
-    # Phase B container
-    p_b = patches.FancyBboxPatch((2.15, 0.12), 5.35, 1.32,
-                                 boxstyle="round,pad=0.06,rounding_size=0.12",
-                                 facecolor="#fffbeb", edgecolor="#d97706", linewidth=1.2, linestyle="--")
-    ax.add_patch(p_b)
-    ax.text(2.30, 1.34, "Phase B: SemanticAdapter (39 Tables, 0.69% params, +0.76 MB)",
-            fontsize=8.3, fontweight="bold", color="#b45309", va="top")
+    ax.text(2.30, 3.58, "DeltaTabICL Core Continual Post-Training (4-Family Priors, LoRA-84, QueryMask15, 2.73–2.80 MB, FP32)",
+            fontsize=8.2, fontweight="bold", color="#1d4ed8", va="top")
 
     # Input Table
-    box(0.15, 2.20, 1.70, 1.65, "Input Table",
-        "Values X (NaNs)\nMissing Mask M\nContext Size N\nColumn Names",
+    box(0.15, 1.48, 1.70, 1.55, "Input Table",
+        "Values X (NaNs)\nMissing Mask M\nContext Size N\n(FP32 Safe)",
         fc="#f1f5f9", ec="#475569", lw=1.5)
 
-    # Phase A modules
-    box(2.35, 2.40, 1.85, 1.60, "ColEmbedding +",
-        "Zero-Init NaN Lin (M1)\n+15% QueryMask (QM15)\nLoRA (r=8, QKV+FFN)\nOpt. L1 Bias / Fourier",
+    # Core modules
+    box(2.35, 1.60, 1.85, 1.55, "ColEmbedding +",
+        "Zero-Init NaN Lin (M1)\n+15% QueryMask (QM15)\nLoRA (r=8, QKV+FFN)\n(Opt: L1 Bias / Fourier)",
         fc="#dbeafe", ec="#2563eb")
-    box(4.55, 2.40, 1.85, 1.60, "RowInteractor",
-        "Frozen TabICLv2\n+ LoRA (r=8, QKV+FFN)\nL2 HierBias (TF_row)\nCell Tokens (TF_row[:-1])",
+    box(4.55, 1.60, 1.85, 1.55, "RowInteractor",
+        "Frozen TabICLv2\n+ LoRA (r=8, QKV+FFN)\nCell Tokens (TF_row[:-1])\n(Opt: L2 HierBias)",
         fc="#dbeafe", ec="#2563eb")
-    box(6.75, 2.86, 1.75, 1.15, "ICLPredictor",
-        "Frozen + LoRA (r=8)\nL3 HierBias + Row\nCompleteness Proj.",
+    box(6.75, 2.06, 1.75, 1.09, "ICLPredictor",
+        "Frozen + LoRA (r=8)\n(Opt: L3 HierBias +\nRow Completeness)",
         fc="#dbeafe", ec="#2563eb")
 
     # Outputs
-    box(8.85, 2.92, 1.38, 1.02, "Prediction",
+    box(8.85, 2.10, 1.38, 1.02, "Prediction",
         "Clf Logits /\nReg Quantiles\n(1-Pass)",
         fc="#dcfce7", ec="#16a34a", title_color="#166534")
-    box(6.75, 1.98, 1.75, 0.72, "Opt. CCMM (M1+CCMM/M3)",
+    box(6.75, 1.18, 1.75, 0.72, "Opt. CCMM (M1+CCMM)",
         "Zero-Shot impute()",
         fc="#ede9fe", ec="#7c3aed", title_color="#5b21b6", fontsize=7.4)
-    box(8.85, 1.98, 1.38, 0.72, "Imputed X",
-        "1-Pass (-11~13%\nRMSE vs Mean)",
+    box(8.85, 1.18, 1.38, 0.72, "Imputed X",
+        "1-Pass (-8~13%\nRMSE vs Mean)",
         fc="#ede9fe", ec="#7c3aed", title_color="#5b21b6", fontsize=7.5)
 
-    # Phase B modules
-    box(2.35, 0.24, 2.25, 0.80, "Frozen all-MiniLM-L6-v2",
-        "Schema Column Names -> 384-d",
-        fc="#fef3c7", ec="#d97706", title_color="#92400e", fontsize=7.9)
-    box(4.95, 0.24, 2.38, 0.80, "Zero-Init Proj + Decay w(N)",
-        "w(N) = 1 / (1 + (N/128)^2)\nN=16: 0.99  |  N=800: 0.025",
-        fc="#fde68a", ec="#b45309", title_color="#92400e", fontsize=7.8)
+    # Bottom badges: Ablated/Negative Findings + Step-0 Equivalence
+    box(0.15, 0.14, 6.25, 0.76, "Ablated & Cautionary Negative Findings (Sections 4 & 5)",
+        "HierBias (+20% SDPA latency, n.s. shift lift)  |  Residual Fourier (pure impute only)\n2-Pass Self-Impute & Impute-then-Predict (hurts MNAR)  |  Biased SemanticAdapter (Sec. 5.1)",
+        fc="#fffbeb", ec="#d97706", title_color="#92400e", lw=1.2, fontsize=7.7)
 
-    # Callout badge
-    box(7.75, 0.24, 2.65, 1.08, "Step-0 Numerical Equivalence",
-        "All new branches zero-initialized\nClf/Reg diff <= 2.3e-5 | Sem diff = 0.0\nTotal Delta: 2.73-3.57 MB",
-        fc="#f0fdf4", ec="#15803d", title_color="#166534", fontsize=7.8)
+    box(6.75, 0.14, 3.65, 0.76, "Step-0 Numerical Equivalence",
+        "All new branches strictly zero-initialized\nClf/Reg diff <= 2.3e-5  |  Core Delta: 2.73–2.80 MB",
+        fc="#f0fdf4", ec="#15803d", title_color="#166534", lw=1.2, fontsize=7.7)
 
     # Main flow arrows
-    arrow(1.91, 3.18, 2.29, 3.18)
-    arrow(4.26, 3.18, 4.49, 3.18)
-    arrow(6.46, 3.42, 6.69, 3.42)
-    arrow(8.56, 3.42, 8.79, 3.42)
+    arrow(1.91, 2.38, 2.29, 2.38)
+    arrow(4.26, 2.38, 4.49, 2.38)
+    arrow(6.46, 2.60, 6.69, 2.60)
+    arrow(8.56, 2.60, 8.79, 2.60)
 
-    # CCMM branch arrow (clean orthogonal routing)
-    ax.plot([5.48, 5.48], [2.34, 2.34], color="#7c3aed")
-    ax.plot([5.48, 5.48, 6.69], [2.34, 2.34, 2.34], color="#7c3aed", lw=0)  # placeholder
-    ax.plot([5.48, 5.48], [2.34, 2.18], color="#7c3aed", lw=1.4)
-    arrow(5.48, 2.18, 6.69, 2.18, color="#7c3aed")
-    arrow(8.56, 2.34, 8.79, 2.34, color="#7c3aed")
-
-    # Phase B input arrows
-    ax.plot([1.00, 1.00], [2.14, 0.64], color="#b45309", lw=1.4)
-    arrow(1.00, 0.64, 2.29, 0.64, color="#b45309")
-    arrow(4.66, 0.64, 4.89, 0.64, color="#b45309")
-
-    # Clean orthogonal residual arrow from Phase B up through the corridor (y=1.66) into ColEmbedding bottom
-    # Exits near right end of yellow box (x=7.22), completely clear of Phase B header text
-    ax.plot([7.22, 7.22], [1.10, 1.66], color="#b45309", lw=1.5)
-    ax.plot([7.22, 3.27], [1.66, 1.66], color="#b45309", lw=1.5)
-    arrow(3.27, 1.66, 3.27, 2.34, color="#b45309", lw=1.5)
-    ax.text(5.25, 1.66, "+ Residual Schema Prior", fontsize=7.8, fontweight="bold", color="#b45309",
-            ha="center", va="center",
-            bbox=dict(boxstyle="round,pad=0.18", facecolor="white", edgecolor="#f59e0b", lw=0.8))
+    # CCMM branch arrow
+    ax.plot([5.48, 5.48], [1.54, 1.38], color="#7c3aed", lw=1.4)
+    arrow(5.48, 1.38, 6.69, 1.38, color="#7c3aed")
+    arrow(8.56, 1.54, 8.79, 1.54, color="#7c3aed")
 
     fig.tight_layout(pad=0.2)
     fig.savefig(OUT_DIR / "fig_architecture.pdf", bbox_inches="tight")
